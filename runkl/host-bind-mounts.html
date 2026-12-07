@@ -1,0 +1,322 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Filesystem backends and host mounts - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-2459343d.css">
+        <link rel="stylesheet" href="../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="filesystem-backends-and-host-mounts-in-runkl"><a class="header" href="#filesystem-backends-and-host-mounts-in-runkl">Filesystem backends and host mounts in runkl</a></h1>
+<p>The user chooses <strong>virtio-fs or virtio-blk</strong> as the sandbox’s filesystem backend. Both are long-term supported design targets. A virtio-blk sandbox must be usable without virtio-fs, and the runtime must not silently change the selected mode. The choice covers the root filesystem and additional mounts, including Docker’s <code>/etc/resolv.conf</code>, <code>/etc/hostname</code> and <code>/etc/hosts</code>.</p>
+<p>The modes provide different host access semantics. Virtio-fs shares selected host filesystem objects. Virtio-blk exposes block storage; ordinary host files require a separate copy into the guest. Supporting both modes therefore does not mean promising live host-directory sharing in both.</p>
+<p><code>runkl</code> has a VM-like isolation boundary with one Asterinas kernel and one OCI container per sandbox. Linux and Asterinas have separate VFS and mount namespaces. The host runtime prepares sources; the endovisor’s backends transport filesystem or block operations; Asterinas drivers expose them in the guest; and the agent constructs the workload’s root and mounts. The PID proxy is not the filesystem data path.</p>
+<h2 id="user-selection-and-common-mount-preparation"><a class="header" href="#user-selection-and-common-mount-preparation">User selection and common mount preparation</a></h2>
+<p>The runtime must expose a user-selectable backend setting and preserve the resolved choice in the instance configuration. The choice is fixed at <code>create</code>. A missing selected backend fails creation rather than switching to another mode. <strong>TODO:</strong> define the configuration field, default and manager integration for Docker, Podman and containerd; this chapter does not introduce an implemented CLI option or annotation.</p>
+<p>For either mode, the host resolves OCI sources in the caller’s host mount environment and pins the selected objects before preparing exports, devices or copies. It records ownership against the sandbox instance rather than the reusable container ID. The agent receives stable source identities, destinations and mount options, then applies mounts in OCI order. It preserves file-versus-directory type and the requested access restrictions; a read-only root may contain an independently writable volume. Required preparation failures abort <code>create</code> before the workload executes. <a href="https://github.com/opencontainers/runtime-spec/blob/v1.3.0/config.md#mounts">OCI mounts</a></p>
+<p>The agent passes filesystem-specific options, such as tmpfs <code>mode</code>, <code>uid</code>, <code>gid</code> and <code>size</code>, to the guest mount syscall. Asterinas owns their interpretation; the agent does not compensate for missing semantics with later <code>chmod</code> or <code>chown</code> calls. To populate a read-only <code>/dev</code>, it mounts writable during device setup and then applies the requested read-only flag. <strong>TODO — implementation:</strong> see <a href="limitation.html#tmpfs-mount-options">tmpfs mount options</a>.</p>
+<p>For example, this bundle requests a Docker-generated file and a user directory:</p>
+<pre><code class="language-json">{
+  "mounts": [
+    {
+      "type": "bind",
+      "source": "/var/lib/docker/containers/demo/resolv.conf",
+      "destination": "/etc/resolv.conf",
+      "options": ["rbind", "rprivate"]
+    },
+    {
+      "type": "bind",
+      "source": "/srv/demo/data",
+      "destination": "/data",
+      "options": ["rbind", "rprivate", "rw"]
+    }
+  ]
+}
+</code></pre>
+<p>Virtio-fs can expose these host objects directly. Virtio-blk cannot interpret either pathname as a block device. Its handling of ordinary files and directories is defined separately below, including the limits of a copy policy.</p>
+<h2 id="virtio-fs-share-filesystem-objects"><a class="header" href="#virtio-fs-share-filesystem-objects">Virtio-fs: share filesystem objects</a></h2>
+<h3 id="root-filesystem-and-host-binds"><a class="header" href="#root-filesystem-and-host-binds">Root filesystem and host binds</a></h3>
+<p>The host runtime exports the manager-prepared root filesystem and each selected bind source through a sandbox-specific filesystem-sharing backend. The guest driver mounts the exports, and the agent uses the root export as the workload root and binds the additional sources at their destinations. The agent’s staging paths remain outside the workload’s exposed root.</p>
+<pre><code class="language-text">host root directory / selected bind source
+    -&gt; scoped virtio-fs export
+    -&gt; Asterinas virtio-fs mount
+    -&gt; workload root / guest bind mount
+</code></pre>
+<p>An export of Docker’s resolver file exposes that file, not neighboring container files. A directory export exposes the selected subtree, subject to the agreed submount policy. Guest reads and writes are serviced against the exported host objects. Writes to <code>/data/result</code> change <code>/srv/demo/data/result</code>, and caller-owned data survives sandbox deletion. <code>fsync</code> reaches the host filesystem’s synchronization operation and reports its result.</p>
+<p>The backend must retain object identity. Replacing a host pathname after a single file has been bound must not silently retarget that bind. Replacing an entry beneath an exported directory must instead be visible as a directory-entry change. Host and guest changes must become visible under the backend’s documented consistency rules.</p>
+<h3 id="permissions-and-consistency"><a class="header" href="#permissions-and-consistency">Permissions and consistency</a></h3>
+<p>Asterinas enforces workload credentials and guest mount restrictions. The host backend also enforces export scope and access; guest root must not imply unrestricted host access. A read-only export rejects host-bound writes even if guest code bypasses its workload mount. Separate read-only and writable exports of the same object retain their respective rights.</p>
+<p><strong>TODO:</strong> define credential mapping, cache invalidation, concurrent access, <code>mmap</code>, locks, extended attributes and filesystem notifications in the backend contract. Sharing file contents does not automatically provide cross-boundary <code>inotify</code> events. Unsupported operations must return errors rather than succeed against a private copy.</p>
+<h2 id="virtio-blk-mount-block-storage-and-import-ordinary-files"><a class="header" href="#virtio-blk-mount-block-storage-and-import-ordinary-files">Virtio-blk: mount block storage and import ordinary files</a></h2>
+<p>This mode does not start virtio-fs. It needs a host block backend, an Asterinas virtio-blk driver and a guest filesystem driver for the supplied image format. The agent can boot from a small runtime bootstrap containing its own code; the workload root then comes from block storage rather than being embedded in that bootstrap.</p>
+<h3 id="root-filesystem"><a class="header" href="#root-filesystem">Root filesystem</a></h3>
+<p>When the manager supplies a dedicated block-backed container filesystem, the runtime obtains its backing device, filesystem type and authorized root location through the manager/storage integration. The agent mounts the guest device and enters the prepared workload root. The runtime must not infer that an arbitrary host directory grants access to its entire underlying disk.</p>
+<p>When the manager supplies only a directory tree, the mode needs an image-preparation path: build a private filesystem image containing that tree, then attach the image through virtio-blk. This is a copy at preparation time. Guest writes affect the image, not the original host directory. <strong>TODO:</strong> define the image format, metadata preservation, writable-layer ownership and manager lifecycle integration. A manager must know whether its writable layer is the supplied block volume or a runtime-created image; the runtime must not claim that copying preserves the manager’s host directory updates.</p>
+<pre><code class="language-text">manager-provided block filesystem ----+
+                                     |
+host root tree -&gt; private FS image ---+-&gt; virtio-blk
+                                          -&gt; guest filesystem mount
+                                          -&gt; workload root
+</code></pre>
+<p>A root image is not interchangeable with a live export. This distinction applies even when both contain identical files at startup.</p>
+<h3 id="persistent-volumes"><a class="header" href="#persistent-volumes">Persistent volumes</a></h3>
+<p>A dedicated, authorized block volume or filesystem image can back a guest mount directly. Writes persist in that backing storage, and <code>fsync</code> must propagate through the block flush/durability contract. Deleting the sandbox detaches a caller-owned volume without deleting or reformatting it. An image file may itself be stored in a host filesystem; host access to that image’s bytes does not create a live directory view of its contents.</p>
+<p>The runtime and storage provider must coordinate exclusive filesystem ownership while the guest uses a writable volume. An ordinary filesystem must not be mounted independently for writing by both Linux and Asterinas. The same restriction applies to multiple guest writers unless the filesystem and storage design explicitly support them. Storage-provider ownership, image authorization and device identity must be established before attachment; an OCI pathname alone is insufficient authorization to expose a larger device.</p>
+<h3 id="docker-files-and-directory-binds"><a class="header" href="#docker-files-and-directory-binds">Docker files and directory binds</a></h3>
+<p>For ordinary host sources, the blk mode needs an import path independent of virtio-fs. Following Kata’s no-sharing approach, the host can transfer selected files to the agent, which stores them in a private guest staging area and bind-mounts the copies at the OCI destinations. This handles Docker’s resolver, hostname and hosts files without rebuilding the root image for every such file. A boot-time auxiliary image is another possible transfer mechanism; the <strong>proposed baseline</strong> is an agent file-copy operation, whose concrete protocol remains TODO.</p>
+<p>Copied sources preserve the selected contents and supported metadata at preparation time. The guest applies mount flags to the copies, so a read-only root can still have a writable copied resolver file. Subsequent host changes do not automatically appear in the copy, and guest changes do not return to the original host file. Writable copies belong to sandbox scratch storage unless a separate persistent image was explicitly selected. Dynamic refresh would require a separate synchronization protocol; it is not a property of virtio-blk.</p>
+<p><strong>Open policy — ordinary directory volumes.</strong> Copying <code>/srv/demo/data</code> into a guest image cannot satisfy the live bind contract: a guest write does not update that host directory. The proposed baseline rejects such a request unless the caller explicitly opts into snapshot semantics; an opted-in copy must clearly identify its retention and output behavior. A caller requiring persistence should provide a dedicated block volume/image, or choose virtio-fs when it requires a live host-directory view. The set of automatically imported manager files, the copy opt-in and its configuration remain to be decided. Selecting blk must not silently turn an arbitrary user data volume into disposable scratch data.</p>
+<p><strong>TODO:</strong> specify copy limits, supported source types, ownership and metadata, path resolution, staging storage and error reporting. Sockets, device nodes and unsupported metadata cannot be treated as ordinary byte copies. Failed transfer or guest binding fails creation; an incomplete copy is not exposed as a successful mount.</p>
+<h2 id="recursive-mounts-and-propagation"><a class="header" href="#recursive-mounts-and-propagation">Recursive mounts and propagation</a></h2>
+<div class="background">
+<p><strong>Linux: bind mounts and propagation.</strong> A bind mount provides another path to an existing file or directory. A recursive bind also includes eligible mounts beneath a source directory. Propagation settings govern later mount/unmount events, not the sharing of file writes. Thus <code>rprivate</code> does not make a virtio-fs export into a snapshot, and <code>rbind</code> cannot make a blk-mode copy live. <a href="https://man7.org/linux/man-pages/man2/mount.2.html">Linux mount operations</a></p>
+</div>
+
+<p>The private-mount baseline covers Docker’s regular-file <code>rbind,rprivate</code> entries. The agent establishes private guest mounts in either mode. For virtio-fs directory sources, recursive export must preserve eligible source submounts and their restrictions. For blk volumes, the agent can bind the guest-mounted filesystem, but independent host submounts are not encoded in the block device. A directory copy likewise needs an explicit traversal policy; neither flattening nested mounts nor omitting them can silently stand in for a live recursive bind.</p>
+<p><strong>TODO:</strong> define cross-boundary shared/slave mount propagation before accepting requests that require it. Until supported, reject those requests. Recursive read-only requests also require enforcement on every affected mount view, independently of backend choice.</p>
+<h2 id="endovisor-interfaces-and-resource-lifetime"><a class="header" href="#endovisor-interfaces-and-resource-lifetime">Endovisor interfaces and resource lifetime</a></h2>
+<p>The endovisor must support both selected paths. The filesystem backend receives scoped, pinned host sources and serves guest filesystem operations. The block backend receives authorized open devices/images with access flags and serves block I/O, including flush and error reporting. Each attachment needs a stable guest identity and sandbox ownership. The agent control protocol describes exports, devices and copied sources separately so it can perform the appropriate guest mount operations.</p>
+<p>TypedIO can provide corresponding filesystem or block transports/backends; it does not remove this distinction. Backend and driver implementations are outside this runkl design. <strong>TODO:</strong> define the concrete sandbox-fd ioctls and guest discovery protocol with the endovisor and Asterinas designs. The current <code>KLET_ATTACH_DEVICE</code> declaration includes a block type but its implementation returns <code>EOPNOTSUPP</code>; it does not supply either working mode. <a href="../design/the-endovisor-uapi.html#klet_attach_device">Endovisor UAPI</a></p>
+<p>References, backend services and owned images outlive the short-lived <code>create</code> CLI and belong to the managed sandbox’s resource lifetime. The PID proxy is not their sole owner. On failed creation or deletion, stop guest access, resolve outstanding I/O, then release attachments and runtime-owned staging resources. Preserve caller-owned files and volumes. Writes already made to shared files or persistent volumes are not rolled back. Record ownership so cleanup can be retried without reopening replacement sources or deleting another sandbox’s resources.</p>
+<p>Backend loss must not trigger an automatic mode switch or fallback copy. Before startup it fails creation; after startup it reports I/O failure and loss of a required backend becomes a sandbox failure. <strong>TODO:</strong> define shutdown coordination and ambiguous operation outcomes; an interrupted write must not be blindly replayed.</p>
+<h2 id="kata-comparison"><a class="header" href="#kata-comparison">Kata comparison</a></h2>
+<p>The virtio-fs export and guest-bind path follows Kata 4.4.0. Kata also supports block-backed roots/volumes and copies host files when filesystem sharing is unavailable. Its Firecracker guide uses block-backed storage with containerd’s devmapper snapshotter. <a href="https://github.com/kata-containers/kata-containers/blob/4.4.0/src/runtime/virtcontainers/fs_share_linux.go">Filesystem sharing and copying</a> · <a href="https://github.com/kata-containers/kata-containers/blob/4.4.0/docs/design/architecture/storage.md">Block storage design</a> · <a href="https://github.com/kata-containers/kata-containers/blob/4.4.0/docs/how-to/how-to-use-kata-containers-with-firecracker.md">Firecracker storage setup</a></p>
+<p>The differences are the endovisor/Asterinas integration and runkl’s explicit two-mode selection. Kata configurations can combine block devices with filesystem sharing; that does not make virtio-fs a dependency of runkl’s blk mode. The proposed conservative policy for copied user directories is not a claim that Kata rejects all such copies.</p>
+<h2 id="current-implementation-and-possible-temporary-copying"><a class="header" href="#current-implementation-and-possible-temporary-copying">Current implementation and possible temporary copying</a></h2>
+<p><strong>TODO — implementation:</strong> see <a href="limitation.html#root-snapshots-and-live-sharing">root snapshots and live sharing</a> and <a href="limitation.html#docker-configuration-file-copies">temporary configuration-file copies</a>.</p>
+<h2 id="acceptance-criteria"><a class="header" href="#acceptance-criteria">Acceptance criteria</a></h2>
+<h3 id="backend-selection-and-common-behavior"><a class="header" href="#backend-selection-and-common-behavior">Backend selection and common behavior</a></h3>
+<p>Verify that a user can choose either mode, that the selected mode persists for the instance, and that blk succeeds with virtio-fs unavailable. Missing prerequisites fail without fallback. Test OCI mount order, file/directory type, mount flags, read-only roots with writable mounts, and unsupported propagation. Exercise partial preparation, backend loss, CLI exit and repeatable cleanup.</p>
+<h3 id="virtio-fs"><a class="header" href="#virtio-fs">Virtio-fs</a></h3>
+<p>Verify live host/guest changes, synchronized writes, retained caller data, source identity after pathname replacement and directory-entry updates. Test scoped access and supported credentials, separate read-only/writable exports, and recursive sources with nested mounts.</p>
+<h3 id="virtio-blk"><a class="header" href="#virtio-blk">Virtio-blk</a></h3>
+<p>Boot from a manager-supplied block root and, once its preparation policy is defined, a generated root image. Attach a persistent volume, write and synchronize data, delete the sandbox and verify the stored data after exclusive ownership is returned. Check that the runtime rejects conflicting writable mounts and preserves caller-owned storage.</p>
+<p>Import Docker configuration files without virtio-fs and verify their guest destinations, metadata and mount flags. Verify that host changes and guest writes do not synchronize across a copied source. Reject ordinary directory volumes unless the defined snapshot opt-in applies; test retention and output behavior when it does. A successful copy is not evidence of live-sharing compatibility.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../runkl/oci-linux-settings.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../runkl/cgroup-mounts.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../runkl/oci-linux-settings.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../runkl/cgroup-mounts.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-c2a407aa.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../assets/mermaid-eefea253.min.js"></script>
+        <script src="../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

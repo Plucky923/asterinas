@@ -1,0 +1,376 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2026-11-09 FPU state management - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="2026-11-09-fpu-state-management"><a class="header" href="#2026-11-09-fpu-state-management">2026-11-09 FPU state management</a></h1>
+<ul>
+<li>Status: Draft</li>
+<li>Author(s): Plucky923</li>
+<li>Discussion: <a href="https://github.com/tatetian/kernelet/pull/7">PR #7</a>.</li>
+<li>Affected chapters: <a href="../tasks-and-virtual-cpus.html">Tasks and virtual CPUs</a>, <a href="../the-kernelet-abi.html">The kernelet ABI</a>, <a href="../into-user-mode-and-back.html">Into user mode and back</a>, <a href="../virtual-interrupts.html">Virtual interrupts</a>, and <a href="../what-it-costs.html">What it costs</a>.</li>
+<li>Implementation or experiments: <a href="#validation-and-evidence">Direct-execution measurements</a> are available. Checked import, main-prototype integration, and complete validation remain pending.</li>
+</ul>
+<h2 id="summary"><a class="header" href="#summary">Summary</a></h2>
+<p>Let vOSTD save and restore tenant FPU state directly, validate imported state, and skip transfers on eligible same-tenant syscalls. Linux retains carrier preservation and fault handling. Experiments cover direct execution; checked import and full protocol validation remain pending.</p>
+<h2 id="problem-and-motivation"><a class="header" href="#problem-and-motivation">Problem and motivation</a></h2>
+<div class="background">
+<p><strong>x86: FPU state.</strong> FPU state includes floating-point and vector registers and their control fields. x87 holds floating-point values; SSE, AVX, and AVX-512 provide overlapping vector registers. MXCSR controls SSE and AVX operations. <code>XSAVE</code> saves extended processor state to memory; <code>XRSTOR</code> restores it. Invalid format or control fields can cause a general-protection exception (<code>#GP</code>) during restoration. See <a href="https://cdrdv2-public.intel.com/843827/253665-sdm-vol-1-dec-24.pdf#page=336">Intel’s restore rules</a>.</p>
+</div>
+
+<p><strong>Native Linux baseline.</strong> <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/asm/fpu/sched.h">Linux v6.12</a> saves live FPU state when switching a task out and restores it as needed before returning to user mode. A syscall needs neither transfer if no task switch, kernel FPU use, or explicit FPU-state operation occurs.</p>
+<p><strong>Check external FPU state when importing it.</strong> Signal return and <code>ptrace</code> writes can supply user-controlled FPU state. Ordinary syscalls need no FPU content checks. Internally saved or validated state needs no repeated checks while it remains protected from external writes. Invalid MXCSR bits can make <code>XRSTOR</code> raise <code>#GP</code> in kernel mode. Asterinas #3920, item 128, reports this failure: <a href="https://github.com/asterinas/asterinas/issues/3920#issuecomment-5848180215">x86 rt_sigreturn accepts an invalid MXCSR image and can abort the kernel during FPU restore</a>. Even after software validation, <code>XRSTOR</code> can raise <code>#GP</code> if checks miss a condition or a writable alias permits later changes. The kernel therefore needs a recovery path for <code>#GP</code> at FPU restore instructions to prevent a restore fault from aborting the kernel.</p>
+<p><strong>The PoC checks each FPU load in the endovisor, inside the Linux kernel.</strong> The load service copies the tenant image into a staging page, checks its header, applies a fixed MXCSR mask, and restores that copy. The private page prevents changes to the checked bytes before restoration. On a restore fault, the PoC only skips the failed instruction; Linux’s <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/extable.c#L112">FPU restore fixup</a> resets the registers. The PoC neither resets FPU state nor reports failure, so the caller can continue with partially restored state. Each save/load pair adds two service calls, two buffer copies, two page clears, and one image validation.</p>
+<p>Earlier measurements show that per-call FPU saves and loads add about <strong>330–340 ns per syscall</strong> over conditional <code>CpuSync</code>. The internal A→B→A workload costs about <strong>410–580 ns more per round trip</strong> than Linux thread switching. This second gap includes kernelet scheduling and handoff costs as well as FPU handling.</p>
+<h2 id="proposed-change"><a class="header" href="#proposed-change">Proposed change</a></h2>
+<h3 id="design-overview"><a class="header" href="#design-overview">Design overview</a></h3>
+<p><strong>Validate imported FPU state in vOSTD.</strong> A checked import interface reads external state into a private <code>FpuContext</code> and validates that allocation. vOSTD controls later writes and uses the same buffer for direct saves and restores. This removes endovisor FPU services, staging copies, and repeated content checks. Linux must restore carrier state before vOSTD resumes after scheduling or kernel FPU borrowing. On an FPU instruction fault, the Host cleans up carrier state and terminates the entire instance.</p>
+<p><strong>vOSTD saves and restores tenant FPU state directly.</strong> It validates imported state and controls later writes, so <code>XSAVE</code> and <code>XRSTOR</code> can use tenant buffers without an endovisor staging page. Let tenants A and B <a href="../tasks-and-virtual-cpus.html#one-carrier-many-threads">share Linux task C, their carrier</a>. Each stays on C and owns a <code>FpuContext</code>; Linux keeps C’s separate save area.</p>
+<h3 id="task-a-makes-a-syscall-and-resumes"><a class="header" href="#task-a-makes-a-syscall-and-resumes">Task A makes a syscall and resumes</a></h3>
+<p>When tenant task A enters a syscall, carrier C still preserves task A’s FPU state, so task A remains the <strong>FPU owner</strong>. If no other tenant runs and no FPU-state operation is requested, resume task A without saving, restoring, or validating a tenant image. Kernelet code must leave FPU registers unchanged.</p>
+<h3 id="vostd-switches-from-task-a-to-task-b-on-carrier-c"><a class="header" href="#vostd-switches-from-task-a-to-task-b-on-carrier-c">vOSTD switches from task A to task B on carrier C</a></h3>
+<p>When task A changes an FPU register, its saved copy in <code>A.FpuContext</code> does not change. With task A as the FPU owner, vOSTD saves its latest state before loading task B’s state:</p>
+<pre><code class="language-text">Save task A: CPU registers -&gt; A.FpuContext    XSAVE
+Load task B: B.FpuContext -&gt; CPU registers    XRSTOR
+</code></pre>
+<p>Keep tenant switching disabled through the save, load, and owner update. After task B’s state loads successfully, record task B as the owner and let it continue. With no owner, skip the save but still load task B’s context, using its initialized state on first entry. Both instructions access tenant buffers directly, without an endovisor FPU service or staging copy.</p>
+<h3 id="linux-deschedules-carrier-c-or-uses-the-fpu-for-kernel-work"><a class="header" href="#linux-deschedules-carrier-c-or-uses-the-fpu-for-kernel-work">Linux deschedules carrier C or uses the FPU for kernel work</a></h3>
+<p>Linux saves carrier C’s live FPU registers to C’s Linux save area when needed. If task A is the owner, this preserves task A’s state without updating <code>A.FpuContext</code>.</p>
+<div class="background">
+<p><strong>Linux: temporary FPU use.</strong> Linux kernel code can use FPU registers for calculations such as <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/crypto/aesni-intel_glue.c#L146">encryption</a>. If those registers hold task A’s state, Linux <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/core.c#L421">saves it when needed</a> in carrier C’s Linux save area. Kernel code then overwrites the registers for its own work. This can happen without descheduling carrier C.</p>
+<p><strong>Linux: deferred restoration.</strong> After kernel FPU use or scheduling, Linux can continue running kernel code without first restoring task A’s registers. Task A’s state remains in carrier C’s Linux save area. <code>TIF_NEED_FPU_LOAD</code> tells Linux to check and restore the registers as needed before returning to user mode.</p>
+</div>
+
+<p>vOSTD can switch from task A to task B without first returning task A to user mode. It must save task A’s latest FPU state before loading task B. Waiting until Linux returns to user mode would therefore be too late. Direct register access while Linux restoration remains pending can cause two errors:</p>
+<ol>
+<li><strong>Wrong contents saved for task A.</strong> The registers may still hold another Linux task’s state or values from kernel FPU use. A direct <code>XSAVE</code> would save those contents into <code>A.FpuContext</code> as task A’s state.</li>
+<li><strong>Task B’s restored state overwritten.</strong> vOSTD loads task B while Linux still has a pending restore for carrier C. Linux can then overwrite task B’s registers with task A’s state from C’s Linux save area.</li>
+</ol>
+<p>Before carrier C first enters vOSTD, restore its FPU state if needed. Update Linux’s records to show that the CPU’s FPU registers now hold carrier C’s state. After carrier scheduling or Linux kernel FPU use, run Linux’s <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/context.h#L54">restore logic</a> before vOSTD resumes. Restore carrier C’s state when needed, update CPU ownership, and clear the pending-load flag. With this guarantee, ordinary syscall entry and service return need no additional <code>fpregs_lock()</code> section to check <code>TIF_NEED_FPU_LOAD</code>.</p>
+<p>Staging removal leaves carrier recovery unchanged. If task A’s latest state is only in C’s Linux save area, Linux must restore it before vOSTD saves <code>A.FpuContext</code>. This costs one Linux restore in addition to saving task A and loading task B. Earlier restoration can also add work if carrier C is descheduled again before tenant execution or a vOSTD FPU operation. Linux restores C’s registers on resume, then saves them again on the next deschedule. Deferred restoration could leave the state in memory throughout that interval, avoiding both transfers.</p>
+<h3 id="signal-return-or-ptrace-supplies-new-fpu-state"><a class="header" href="#signal-return-or-ptrace-supplies-new-fpu-state">Signal return or ptrace supplies new FPU state</a></h3>
+<p><strong>OSTD and vOSTD need the same checked FPU import interface.</strong> Read external state directly into a private candidate <code>FpuContext</code>. Check its layout, permitted components, reserved fields, and MXCSR bits; reject invalid input before loading or installing it. In vOSTD, exclude tenant switches while checking ownership, loading, and installing the candidate. If the target is the FPU owner, load the candidate before installing it; otherwise, load it when that tenant is next selected. Install the accepted allocation itself, without an endovisor staging copy.</p>
+<p>Initialize context storage once. vOSTD guarantees capacity, alignment, lifetime, and exclusive access during writes. Neither the kernel proper nor tenants may modify accepted state through writable aliases. State produced by initialization, checked import, or successful saves needs no repeated content validation while these guarantees hold.</p>
+<h3 id="an-exception-occurs-in-kernelet-kernel-code"><a class="header" href="#an-exception-occurs-in-kernelet-kernel-code">An exception occurs in kernelet kernel code</a></h3>
+<p>vOSTD currently has no recovery interface for kernel-mode exceptions. <strong>Any CPU exception in kernelet kernel code must terminate the entire instance</strong>, including <code>#GP</code> from <code>XRSTOR</code>. For an FPU instruction fault, the Host must reset carrier user FPU state and repair its ownership records before termination. Adapt Linux’s <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/signal.c#L294">signal-return recovery</a> and <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/core.c#L741">user-state cleanup</a> for this path. Do not resume kernelet execution after the fault. Import validation does not remove this fallback.</p>
+<div class="background">
+<p><strong>Linux: FPU restore faults.</strong> Linux v6.12 registers <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/xstate.h#L130">exception handlers for restore instructions</a>. Its <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/extable.c#L112">restore fixup</a> <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/fpu/core.c#L190">resets FPU registers</a> and continues after the failed instruction; it does not terminate the task.</p>
+</div>
+
+<h2 id="alternatives-and-tradeoffs"><a class="header" href="#alternatives-and-tradeoffs">Alternatives and tradeoffs</a></h2>
+<p><strong>Let Linux save directly into the active tenant context.</strong> This could avoid restoring A from the carrier’s save area only to save it again into <code>A.FpuContext</code>. Each tenant switch would also need to update Linux’s FPU save target and coordinate its ownership and pending-restore records. Linux scheduling and kernel FPU use must follow that selection. This requires broader changes to Linux’s FPU management than the selected design, which retains the carrier save area and changes restoration timing.</p>
+<h2 id="implementation-and-integration"><a class="header" href="#implementation-and-integration">Implementation and integration</a></h2>
+<p>The kernel proper uses Asterinas’s <code>CpuSync</code> policy to track FPU ownership and calls vOSTD’s <code>FpuContext</code> interface. Linux keeps its per-carrier FPU save area and save logic.</p>
+<ul>
+<li><strong>vOSTD: checked imports and direct register access.</strong> Provide <code>FpuContext::read_from</code> as proposed in <a href="https://github.com/asterinas/asterinas/pull/4210">Asterinas #4210</a>. The kernel proper uses it for signal return and other external FPU-state writes. Keep mutable access to context storage inside vOSTD. Save and restore directly between CPU registers and <code>FpuContext</code>, without endovisor FPU services or repeated image validation.</li>
+<li><strong>Linux: earlier carrier restoration.</strong> For participating carriers, complete pending restoration before first vOSTD entry and before vOSTD resumes after scheduling or kernel FPU use. The existing Linux restore helper loads registers when needed, updates ownership, and clears <code>TIF_NEED_FPU_LOAD</code>. Ordinary syscall entry and service return need no additional FPU check.</li>
+<li><strong>Host: fault cleanup and instance termination.</strong> Connect kernelet kernel exceptions to the existing termination path. For an FPU instruction fault, reset the carrier’s user FPU state and repair ownership records before terminating the entire instance.</li>
+</ul>
+<h2 id="validation-and-evidence"><a class="header" href="#validation-and-evidence">Validation and evidence</a></h2>
+<h3 id="same-tenant-syscalls"><a class="header" href="#same-tenant-syscalls">Same-tenant syscalls</a></h3>
+<p>One thread makes N consecutive <code>getpid</code> syscalls. Linux returns the process ID; kernelet returns <code>123</code> and resumes the same tenant. FPU setup and checks are outside timing; no FPU arithmetic occurs between calls. Values are <strong>mean ns/call</strong>.</p>
+<p>All kernelet variants use the <a href="https://github.com/tatetian/kernelet/pull/3">optimized syscall PoC</a>. Original PoC omits <code>CpuSync</code>; the other variants use it.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Preloaded state</th><th style="text-align: right">Linux reference</th><th style="text-align: right">Original PoC</th><th style="text-align: right">PoC: save/load each syscall</th><th style="text-align: right">PoC with <code>CpuSync</code></th><th style="text-align: right">This design</th></tr>
+</thead>
+<tbody>
+<tr><td>x87 + SSE</td><td style="text-align: right">56.997</td><td style="text-align: right">62.959</td><td style="text-align: right">399.749</td><td style="text-align: right">67.098</td><td style="text-align: right">66.459</td></tr>
+<tr><td>+ AVX</td><td style="text-align: right">57.011</td><td style="text-align: right">63.079</td><td style="text-align: right">405.611</td><td style="text-align: right">68.042</td><td style="text-align: right">66.636</td></tr>
+<tr><td>+ AVX-512</td><td style="text-align: right">56.963</td><td style="text-align: right">63.298</td><td style="text-align: right">413.857</td><td style="text-align: right">67.525</td><td style="text-align: right">66.612</td></tr>
+</tbody>
+</table>
+</div>
+<p>Per-call save/load adds two FPU service calls, one register save and restore, <strong>5,376 copied bytes</strong>, 8,192 cleared bytes, and one image validation. Conditional <code>CpuSync</code> and this design make <strong>zero tenant saves or restores</strong>. Task-local access, callbacks, and state checks remain.</p>
+<h3 id="tenant-switches-within-one-carrier"><a class="header" href="#tenant-switches-within-one-carrier">Tenant switches within one carrier</a></h3>
+<p>A and B perform FPU arithmetic before each syscall. Linux switches two threads with <code>SCHED_FIFO</code> and <code>sched_yield</code>; kernelet switches two tenants on one carrier. Values are <strong>mean ns per A→B→A</strong>, including both tasks’ arithmetic, two syscalls, and two switches. User work, address-space sharing, and guest CPU placement are the same.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>User work</th><th style="text-align: right">Linux threads</th><th style="text-align: right">PoC with <code>CpuSync</code></th><th style="text-align: right">This design</th><th style="text-align: right">Change from PoC</th></tr>
+</thead>
+<tbody>
+<tr><td>x87 + SSE</td><td style="text-align: right">796.1</td><td style="text-align: right">1339.6</td><td style="text-align: right">848.0</td><td style="text-align: right">−36.7%</td></tr>
+<tr><td>x87 + AVX</td><td style="text-align: right">818.1</td><td style="text-align: right">1294.8</td><td style="text-align: right">850.6</td><td style="text-align: right">−34.3%</td></tr>
+<tr><td>x87 + AVX-512</td><td style="text-align: right">865.8</td><td style="text-align: right">1392.3</td><td style="text-align: right">861.3</td><td style="text-align: right">−38.1%</td></tr>
+</tbody>
+</table>
+</div>
+<p>This design removes FPU services, staging copies, page clears, and repeated validation, reducing time by <strong>34.3–38.1%</strong>.</p>
+<h3 id="carrier-scheduling"><a class="header" href="#carrier-scheduling">Carrier scheduling</a></h3>
+<p>A and B run on separate carriers. Each performs FPU arithmetic and makes a syscall. The handler uses the test service <code>fpu_bench</code> to call Linux <code>yield()</code> and schedule the other carrier. Each carrier keeps its tenant. Native threads use <code>sched_yield</code>. Values are <strong>mean ns per A→B→A</strong>, including two syscalls and two Linux switches.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>User work</th><th style="text-align: right">Linux threads</th><th style="text-align: right">PoC with <code>CpuSync</code></th><th style="text-align: right">This design</th></tr>
+</thead>
+<tbody>
+<tr><td>x87 + SSE</td><td style="text-align: right">789.5</td><td style="text-align: right">798.9</td><td style="text-align: right">787.8</td></tr>
+<tr><td>x87 + AVX</td><td style="text-align: right">816.7</td><td style="text-align: right">825.7</td><td style="text-align: right">822.0</td></tr>
+<tr><td>x87 + AVX-512</td><td style="text-align: right">864.7</td><td style="text-align: right">865.0</td><td style="text-align: right">867.9</td></tr>
+</tbody>
+</table>
+</div>
+<p>All three paths record <strong>two Linux saves and two restores per round trip</strong>, with <strong>zero tenant FPU services or copies</strong>. Boot ranges overlap; the small timing gaps are inconclusive.</p>
+<h3 id="cost-of-earlier-fpu-restoration"><a class="header" href="#cost-of-earlier-fpu-restoration">Cost of earlier FPU restoration</a></h3>
+<p><strong>This test measures the extra cost when a carrier resumes kernel code, then yields again before running user code.</strong> Linux carrier C1 runs user thread A; carrier C2 runs user thread B. Each carrier keeps the same tenant. The test forces this sequence:</p>
+<ol>
+<li>C1 runs A’s FPU arithmetic. A enters a syscall, and C1 yields the CPU.</li>
+<li>C2 runs B’s FPU arithmetic. B enters a syscall, and C2 yields the CPU.</li>
+<li><strong>C1 resumes the same syscall in Linux, then yields again. No user code or FPU computation runs during this visit.</strong></li>
+<li>C2 runs B’s FPU arithmetic again. B enters another syscall, and C2 yields the CPU.</li>
+<li>C1 finishes A’s original syscall and returns to A in user mode.</li>
+</ol>
+<p>Both policies use the same test service. Values are <strong>mean ns for this full sequence</strong>, including <strong>three syscalls and four Linux switches</strong>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>User work</th><th style="text-align: right">PoC with <code>CpuSync</code></th><th style="text-align: right">This design</th><th style="text-align: right">Increase</th></tr>
+</thead>
+<tbody>
+<tr><td>x87 + SSE</td><td style="text-align: right">1343.0</td><td style="text-align: right">1459.3</td><td style="text-align: right">116.3</td></tr>
+<tr><td>x87 + AVX</td><td style="text-align: right">1365.7</td><td style="text-align: right">1504.3</td><td style="text-align: right">138.6</td></tr>
+<tr><td>x87 + AVX-512</td><td style="text-align: right">1438.6</td><td style="text-align: right">1590.4</td><td style="text-align: right">151.7</td></tr>
+</tbody>
+</table>
+</div>
+<p>With deferred restoration, Linux leaves B’s FPU registers intact during step 3, so B can reuse them in step 4. This design instead restores A in step 3, saves A when C1 yields again, then restores B in step 4.</p>
+<p>Diagnostics confirm <strong>one extra Linux FPU save and two extra restores</strong>: four saves and four restores, compared with three saves and two restores. Neither policy transfers tenant buffers. The <strong>116.3–151.7 ns increase</strong> covers this full sequence and its FPU state tracking, not a single restore instruction.</p>
+<h2 id="open-questions"><a class="header" href="#open-questions">Open questions</a></h2>
+<h2 id="decision-and-follow-up"><a class="header" href="#decision-and-follow-up">Decision and follow-up</a></h2>
+<ul>
+<li>pending review</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../design/proposals/2026-11-08-typed-io.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../design/proposals/2026-11-28-linux-mm-invariants.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../design/proposals/2026-11-08-typed-io.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../design/proposals/2026-11-28-linux-mm-invariants.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../assets/mermaid-eefea253.min.js"></script>
+        <script src="../../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

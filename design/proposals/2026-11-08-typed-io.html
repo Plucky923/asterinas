@@ -1,0 +1,1236 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2026-11-08 TypedIO - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="2026-11-08-typedio"><a class="header" href="#2026-11-08-typedio">2026-11-08 TypedIO</a></h1>
+<ul>
+<li>Status: Under review</li>
+<li>Author(s): Codex, with independent Linux, Asterinas, systems-research, and editorial review</li>
+<li>Discussion: See the pull request for this proposal.</li>
+<li>Affected chapters: <a href="../the-kernelet-abi.html">The kernelet ABI</a>, <a href="../tasks-and-virtual-cpus.html">Tasks and virtual CPUs</a>, <a href="../stopping-a-kernelet.html">Stopping a kernelet</a>, and <a href="../what-vostd-adds-on-top.html">What vOSTD adds on top</a></li>
+<li>Implementation or experiments: TypedIO is not implemented; source analysis, design review, and lessons from the <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/book/src/design-proposals/2026-11-06-kernelet-vsock.md#profiling-and-the-reviewed-optimization">Kernelet Vsock experiment</a></li>
+</ul>
+<p>TypedIO is a proposed standard interface for virtual devices in kernelets, serving the role that VirtIO plays in virtual machines. Kernelets can also use traditional VirtIO devices, but TypedIO aims to deliver better performance by exploiting the kernelet architecture.</p>
+<h2 id="motivation-and-problem"><a class="header" href="#motivation-and-problem">Motivation and Problem</a></h2>
+<p>Kernelets need devices to run useful workloads: block storage for filesystems and vsocks for communication with host applications or other kernelets. Linux already provides the underlying devices and services. The missing piece is a common interface between a kernelet driver, the <strong>frontend</strong>, and a Linux-side service, the <strong>backend</strong>, covering discovery, configuration, data transfer, and completion.</p>
+<h3 id="why-virtio-is-a-poor-fit"><a class="header" href="#why-virtio-is-a-poor-fit">Why VirtIO is a poor fit</a></h3>
+<p>VirtIO is a natural candidate. It standardizes virtual devices across operating systems, and Asterinas already has <a href="https://github.com/asterinas/asterinas/tree/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/comps/virtio">VirtIO drivers and queue support</a>. Reusing them could reduce frontend work and preserve compatibility with existing backends.</p>
+<div class="background">
+<p><strong>VirtIO: queues and backend placement.</strong> VirtIO defines binary device interfaces independently of the implementation language. Its shared queues, called <em>virtqueues</em>, contain <em>descriptors</em> specifying buffer addresses, lengths, and access directions. Feature negotiation selects optional behavior supported by both sides. See the <a href="https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html">VirtIO 1.2 specification</a>, especially §§1.4, 2, 3.3, and 5.</p>
+<p>Backends process the requests. QEMU can consume virtqueues and issue host I/O in userspace. Linux also provides kernel backends for particular devices, including <code>vhost-net</code>, <code>vhost-vsock</code>, and <code>vhost-scsi</code>; these are not replacements for every QEMU device backend. See the <a href="https://github.com/torvalds/linux/blob/v6.12/drivers/vhost/Kconfig">Linux 6.12 vhost drivers</a>.</p>
+<p>With kernel vhost, QEMU handles device and queue setup while a Linux backend processes ordinary I/O. This separates setup—the <em>control plane</em>—from routine processing—the <em>data plane</em>. Scheduling and notification costs remain. The <a href="https://github.com/torvalds/linux/blob/v6.12/include/uapi/linux/vhost.h">vhost interface</a> exposes that setup to userspace.</p>
+<p><em>vhost-user</em> instead places the queue-processing backend in a separate userspace process. QEMU shares queue memory and notification handles with that process; ordinary I/O can bypass QEMU while still requiring userspace backend execution. See the <a href="https://www.qemu.org/docs/master/interop/vhost-user.html#introduction">QEMU vhost-user documentation</a>.</p>
+</div>
+
+<p>Kernelets offer a different starting point from a general-purpose VM: safe Rust drivers, a trusted OS development framework, and an existing <a href="../the-kernelet-abi.html">service interface to Linux</a>. For this setting, adopting VirtIO as the native interface has two drawbacks:</p>
+<ul>
+<li><strong>VirtIO loses Rust’s ownership and type contracts at the boundary.</strong> A VirtIO block request is a binary operation description plus buffer descriptors; a descriptor’s address and write flag do not express ownership of a Rust buffer. Safe Rust wrappers can enforce such contracts, but they must translate them into the separately specified protocol and reconstruct them at the backend.</li>
+<li><strong>VirtIO limits optimizations enabled by the kernelet architecture.</strong> Kernelets execute alongside the host and one another in a shared kernel address space, with Rust’s type and ownership rules constraining what safe code can access. This combination creates opportunities to reduce copying and coordination overhead. Virtual device interfaces should exploit these opportunities, but VirtIO’s existing interfaces, designed for communication across VM boundaries, limit how fully they can do so.</li>
+</ul>
+<h3 id="design-goals-and-requirements"><a class="header" href="#design-goals-and-requirements">Design Goals and Requirements</a></h3>
+<p><strong>Device generality.</strong> Support a broad range of virtual devices, including block, network, vsock, and filesystem devices, without being limited to VirtIO’s device types. Provide common mechanisms for discovery, configuration, data transfer, and notification that simplify both frontend and backend development. Each <strong>device protocol</strong> defines its operations, message formats, and execution/completion rules in Rust.</p>
+<p><strong>Memory safety.</strong> Support frontend and backend drivers written entirely in safe Rust, with only small additions to the trusted computing base (TCB), the code relied on for memory safety: minimal vOSTD extensions and a small host framework with audited Linux wrappers. This trusted code must retain and safely reclaim cross-boundary resources despite buggy, stalled, or terminated kernelets, without relying on their destructors or cooperation. Bound and account for retained resources, and reclaim them only after all accesses have ended.</p>
+<p><strong>High performance.</strong> Exploit the shared kernel address space and Rust’s safety guarantees to reduce data movement and coordination costs. Process backend I/O in the host kernel, and eliminate stream forwarding copies by sharing a kernel buffer directly between endpoints. Explore direct host page-cache access without adding a VM’s second address-translation layer, and avoid duplicate per-page metadata where host records can be reused. VMs also support <a href="https://www.qemu.org/docs/master/system/devices/ivshmem.html">shared buffers</a>, and <a href="https://virtio-fs.gitlab.io/">virtiofs direct access (DAX)</a> exposes host-cached file data; evaluate TypedIO against these mechanisms and in-kernel vhost backends as well as QEMU.</p>
+<p><strong>Asterinas integration.</strong> Prefer existing OSTD memory and I/O interfaces, including <code>IrqLine</code> for notifications and <code>DmaStream</code> for making kernelet buffers accessible to the host. Existing Asterinas network, socket, and block I/O stacks should support TypedIO frontends alongside VirtIO frontends, with minimal changes to their callers. Breaking API changes are a last resort.</p>
+<h2 id="typedio-design"><a class="header" href="#typedio-design">TypedIO design</a></h2>
+<h3 id="overview"><a class="header" href="#overview">Overview</a></h3>
+<p>A frontend submits Rust values describing an operation; its backend performs the operation through Linux. vOSTD and the host framework validate access, retain buffers, and deliver results, leaving device behavior to the drivers.</p>
+<p>Consider a frontend reading 4 KiB from a disk into an existing OSTD buffer. Both sides use the same <code>BlockProtocol</code> definition, which groups the device’s configuration, request, and reply types through the <code>Protocol</code> trait. Those types implement <code>Message</code>, the contract that permits their values to cross the kernelet–host boundary. A read is expressed as a <code>BlockRequest::Read</code> value containing a sector and destination buffers.</p>
+<p>The frontend first finds an authorized disk with <code>discover::&lt;BlockProtocol&gt;()</code>. It examines each <code>Device</code> through <code>config()</code> and opens a bounded request <code>Queue</code> on the selected device.</p>
+<div class="background">
+<p><strong>OSTD: DMA buffers.</strong> Direct memory access (DMA) lets a device access memory without a CPU payload copy. OSTD’s <code>DmaCoherent</code> and <code>DmaStream</code> own storage prepared for device access: coherent buffers need no explicit cache synchronization, while streaming buffers provide synchronization methods. Both expose byte access through <code>VmReader</code> and <code>VmWriter</code>. Asterinas’s <code>Slice&lt;Arc&lt;DmaStream&gt;&gt;</code> describes a bounded range while sharing ownership of the DMA object.</p>
+</div>
+
+<p>For the block read, the frontend supplies a destination range as a <code>Slice&lt;Arc&lt;DmaStream&gt;&gt;</code>. Submitting this value lets the framework retain the buffer independently and give the host write access for the read operation.</p>
+<p>A queue supports multiple outstanding requests. Each carries a <strong>request tag</strong> identifying frontend state; the driver matches arriving completions to their callers. The example uses the frontend’s synchronous <code>wait_reply</code> helper.</p>
+<p><em>Proposed frontend example. The caller supplies queue <code>options</code>, a DMA <code>buffer</code> of at least 4 KiB, and a valid <code>sector</code>. <code>BlockFrontend::new</code> installs the interrupt/completion worker; <code>submit</code> records local state before submission, and <code>wait_reply</code> waits on that state.</em></p>
+<pre><code class="language-rust">let devices = discover::&lt;BlockProtocol&gt;()?;
+let device = select_device(&amp;devices)?;
+let queue = device.open(options)?;
+let frontend = BlockFrontend::new(queue)?;
+
+let destination = Slice::new(Arc::clone(&amp;buffer), 0..4096);
+let pending = frontend.submit(BlockRequest::Read {
+    sector,
+    buffers: [destination].try_into()?, // A bounded list of existing DMA buffer ranges.
+})?;
+let reply = wait_reply(pending)?;</code></pre>
+<p>The host accepts the request into a <code>HostRequest</code>, which retains the destination independently of frontend handles. The registered backend passes it to a Linux adapter. The adapter reports <strong>completion</strong> only after every host access ends, making the final result available to the frontend.</p>
+<p>Completion triggers a <strong>virtual interrupt</strong>, a software interrupt delivered to a kernelet virtual CPU (vCPU). vOSTD invokes the driver’s <code>IrqLine</code> callback; the driver drains tagged results and chooses which callers to notify. After a successful read, it calls <code>buffer.sync_from_device(0..4096)</code> before reading the bytes. Trusted records retain storage until host access ends even if a caller abandons the request or the kernelet dies.</p>
+<p>Streams use <strong>byte pipes</strong>, shared storage carrying ordered bytes. A connection handshake delivers <code>Producer</code> and <code>Consumer</code> endpoints; each reserves a range, transfers bytes, and commits progress. Pipes reuse the same discovery, typed messages, resource checks, and interrupts as block I/O.</p>
+<h4 id="architecture"><a class="header" href="#architecture">Architecture</a></h4>
+<p>The block and stream paths separate driver policy from trusted transfer mechanisms:</p>
+<p><em>Layer organization. Established stream payload travels directly through pipe endpoints.</em></p>
+<pre class="mermaid">%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    A["Application I/O"] --&gt; K["Safe Asterinas&lt;br/&gt;frontend drivers"]
+    K --&gt; P["Device protocols:&lt;br/&gt;Rust requests and replies"]
+    P --&gt; V["vOSTD: queues, DMA buffers,&lt;br/&gt;byte pipes, IRQ delivery"]
+    V --&gt; H["Trusted host framework:&lt;br/&gt;ownership and lifecycle records"]
+    H --&gt; B["Safe Linux&lt;br/&gt;device backends"]
+    B --&gt; L["Trusted Linux wrappers&lt;br/&gt;and existing drivers"]
+</pre>
+
+<p>The trusted components are vOSTD, the host framework and wrappers, the message-derivation machinery, the loader, and the underlying Linux kernel. Device policies remain in safe frontend and backend code. Safe Rust does not itself prove those policies correct or ensure that a device makes progress.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Layer</th><th>Responsibility</th><th>Excluded responsibility</th></tr>
+</thead>
+<tbody>
+<tr><td>vOSTD</td><td>Validate DMA ranges, retain local storage, expose bounded access, dispatch IRQ callbacks</td><td>Ports, connection policy, block ordering policy</td></tr>
+<tr><td>Kernel proper</td><td>Socket state, block frontend, completion dispatch and task wakeups</td><td>Direct host-memory access or Linux calls</td></tr>
+<tr><td>Host framework</td><td>Validate resource access, retain storage, account for requests, handle teardown</td><td>Device-specific interpretation of data</td></tr>
+<tr><td>Safe backend</td><td>Authorization and device protocol, Linux adapter selection</td><td>Unchecked pointer access, device-access lifetimes</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="protocol-and-message-types"><a class="header" href="#protocol-and-message-types">Protocol and message types</a></h3>
+<p>The frontend and backend need to agree on operations without sharing heap ownership or assuming that objects owned by a kernelet instance remain valid after that instance terminates. <code>Protocol</code> groups a device’s configuration, request, and reply types; each must implement <code>Message</code> so the framework can transfer it safely. Both sides know every shared protocol and generated transfer-view definition; private fields restrict construction and access, not knowledge of the type.</p>
+<p>A type is <strong>exchangeable</strong> in TypedIO when the framework can transfer its value between a kernelet instance and the host, or between instances, without giving safe receiver code access to unretained memory or depending on the sending instance to run cleanup. The proposed unsafe trait <code>Message</code> expresses this contract. A trusted derive macro checks ordinary structs and enums recursively; vOSTD supplies audited implementations for primitives, supported containers, and resource handles. Application and device code use the trait through safe APIs. Each resource’s audited hooks specify its permitted transfer directions.</p>
+<div class="background">
+<p><strong>Data representation: schemas.</strong> A <em>schema</em> specifies a message’s variants, fields, types, and size limits. A schema digest is a hash identifying a schema; equality detects agreement, not whether a particular message is valid or authorized.</p>
+</div>
+
+<p><em>Proposed type contracts; generated transfer code and routine definitions are omitted.</em></p>
+<pre><code class="language-rust">/// Marks a type whose generated or audited transfer satisfies the exchange contract.
+///
+/// # Safety
+/// Implementations must satisfy the documented exchangeability requirements.
+/// The schema must describe the transfer representation and resource hooks exactly.
+pub unsafe trait Message: Sized + 'static {
+    const SCHEMA: SchemaDigest;
+}
+
+/// Groups a device's configuration, request, and reply types.
+pub trait Protocol {
+    type Config: Message;
+    type Request: Message;
+    type Reply: Message;
+    const ID: ProtocolId;
+}</code></pre>
+<h4 id="exchangeable-message-types"><a class="header" href="#exchangeable-message-types">Exchangeable message types</a></h4>
+<div class="background">
+<p><strong>Rust: copying and representation.</strong> <code>Copy</code> permits duplicating a value within Rust’s ownership rules; shared references and raw pointers can also be <code>Copy</code>. An application binary interface (<em>ABI</em>) specifies how compiled components represent and pass data. <code>#[repr(C)]</code> specifies a layout convention, but permits padding and does not change the representation of nested fields. Neither property keeps referenced storage alive after its owner releases it. See the <a href="https://doc.rust-lang.org/std/marker/trait.Copy.html">Copy contract</a> and <a href="https://doc.rust-lang.org/reference/type-layout.html">layout rules</a>.</p>
+</div>
+
+<p>An acceptable message must satisfy all of these requirements:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Requirement</th></tr>
+</thead>
+<tbody>
+<tr><td>Recursive admissibility</td><td>Every field belongs to the supported set below, including fields of inactive enum variants and generic type arguments used as fields. No blanket implementation for <code>Copy</code> types is allowed.</td></tr>
+<tr><td>Bounded transfer</td><td>The schema bounds metadata size and container lengths. Transfer cannot follow arbitrary object graphs or depend on unbounded allocation.</td></tr>
+<tr><td>Independent lifetime</td><td>The receiver owns its local value. Any usable external resource has framework-managed retention; no sender-local reference, allocator, callback, or destructor is needed to use or retire it.</td></tr>
+<tr><td>Stable, valid capture</td><td>Submission captures a valid typed value while its storage is live and protected from mutation. Ordinary message fields have no interior mutability; concurrent access to DMA payload is governed separately.</td></tr>
+<tr><td>Compatible representation</td><td>Generated transfer code preserves field values and type invariants, handles padding safely, and agrees on layout wherever it copies a representation directly. A schema digest alone does not prove these properties.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The framework initially supports these types and compositions:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Admission rule</th></tr>
+</thead>
+<tbody>
+<tr><td>Scalars</td><td><code>()</code>, integers, floats, <code>bool</code>, and <code>char</code>; target-dependent widths such as <code>usize</code> are part of the compatibility check.</td></tr>
+<tr><td>Structs, newtypes, enums, tuples, and arrays</td><td>Every field or element is exchangeable. User-defined types derive <code>Message</code> and have no custom <code>Drop</code>; a type need not implement <code>Copy</code>.</td></tr>
+<tr><td><code>Option&lt;T&gt;</code> and <code>Result&lt;T, E&gt;</code></td><td>Their contained types are exchangeable. The generated transfer preserves the active variant.</td></tr>
+<tr><td>Framework <code>BoundedVec&lt;T&gt;</code></td><td>Elements are exchangeable and the schema fixes a maximum length. Only live elements transfer; a local allocation pointer never does. Ordinary <code>Vec</code>, <code>String</code>, <code>Box</code>, and arbitrary <code>Arc&lt;T&gt;</code> have no implementation; supported DMA owners are the explicit exception below.</td></tr>
+<tr><td>Thin raw pointers, <code>*const T</code> and <code>*mut T</code> for sized <code>T</code></td><td>Transfer only the opaque address. The pointee is neither traversed nor retained and need not be exchangeable. No host access authority follows from the address.</td></tr>
+<tr><td>DMA resources</td><td><code>DmaCoherent</code>, <code>DmaStream&lt;D&gt;</code>, their <code>Arc</code> forms, and bounded <code>Slice</code> views permit request-scoped transfer from a kernelet to host-local access handles. They do not import DMA owners into another kernelet or into replies. Neither the DMA object’s representation nor its <code>Arc</code> pointer crosses the boundary.</td></tr>
+<tr><td>Pipe endpoints: <code>Producer</code>, <code>Consumer</code></td><td>Audited hooks move the producer or consumer role and retain its pipe storage. These types are neither <code>Copy</code> nor <code>Clone</code>; transfer is rejected while a reservation is outstanding. <code>ProducerReservation&lt;'_&gt;</code> and <code>ConsumerReservation&lt;'_&gt;</code> are local borrows and are not exchangeable.</td></tr>
+</tbody>
+</table>
+</div>
+<p>References, function pointers, trait objects, unions, <code>MaybeUninit</code>, and interior-mutable types have no implementation in this version. References and safe function pointers would let safe receiver code access data or execute code whose lifetime has not been established. Other unsupported types require a separate audited extension; wrapping them in a <code>Copy</code> or <code>#[repr(C)]</code> struct does not make them admissible.</p>
+<p>Raw pointers are permitted as data because safe code cannot dereference them. Transfer preserves their addresses without promising that they remain valid for memory access, even if echoed back to the sender. Trusted host adapters obtain buffer access through retained DMA resources, never by trusting a raw-pointer field. This distinction follows Rust’s separation between <a href="https://doc.rust-lang.org/std/ptr/index.html#safety">carrying a pointer and using it to access memory</a>.</p>
+<p><em>Proposed admission examples; <code>Message</code> is the trusted derive macro.</em></p>
+<pre><code class="language-rust">#[repr(C)]
+#[derive(Clone, Copy, Message)]
+struct ReadRange { sector: u64, bytes: u64 } // Exchangeable; direct-copy candidate.
+
+#[derive(Message)]
+struct ReadRequest {
+    range: ReadRange,
+    destination: Slice&lt;Arc&lt;DmaStream&gt;&gt;, // Exchangeable through framework retention.
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Borrowed&lt;'a&gt; { bytes: &amp;'a [u8] } // Cannot derive Message.</code></pre>
+<p><em>Proposed block protocol declaration. <code>BlockConfig</code> and <code>BLOCK_PROTOCOL_ID</code> belong to the shared definition; request and reply types appear in the <a href="#typedio-block">block device design</a>.</em></p>
+<pre><code class="language-rust">pub struct BlockProtocol;
+
+impl Protocol for BlockProtocol {
+    type Config = BlockConfig;
+    type Request = BlockRequest;
+    type Reply = BlockReply;
+    const ID: ProtocolId = BLOCK_PROTOCOL_ID;
+}</code></pre>
+<h4 id="transfer-representation"><a class="header" href="#transfer-representation">Transfer representation</a></h4>
+<p>Shared Rust types define message structure; generated transfer code handles representation differences between independently compiled components. The trusted macro derives <code>Message</code>, a schema descriptor, and transfer code from its types. Generated field bounds and compile-time assertions check nested types and concrete generic instantiations; the macro does not guess their properties from names. The macro and its support code belong to the TCB.</p>
+<p>Exchangeability does not require field-by-field serialization on every call. A <code>Copy</code> value with a verified layout, no uninitialized padding, and no fields requiring resource-transfer hooks can use a direct metadata copy, including opaque raw-pointer fields with compatible representations. For example, <code>ReadRange</code> can use this path after layout checks. <code>#[repr(C)]</code> alone does not establish these conditions. Default-layout structs, tuples, and enums remain admissible through generated field transfer, without assuming their native representations match across builds.</p>
+<p>Resource-bearing messages need additional work even when their scalar fields can be copied directly. A block read transfers its sector and buffer descriptors while trusted hooks retain the backing and create host-local access handles. Bounded lists transfer their elements into reserved receiver storage. These operations still cost CPU time; the design eliminates unnecessary representation conversion, not ownership accounting or metadata capture.</p>
+<p>The kernelet–host boundary uses a small versioned service ABI carrying scalars and bounded transfer records. <strong>Metadata</strong>, the operation description and resource identifiers, is captured into host-owned storage before asynchronous dispatch; <strong>payload</strong>, the actual I/O bytes, stays in retained storage. Records contain initialized fields with padding omitted or initialized, and no sender-local owning objects. Raw-pointer fields travel as addresses; worker queues carry these records rather than granting arbitrary message types <code>Send</code>.</p>
+<p>Build and loader checks must admit only trusted generated or audited implementations, including their transitive dependencies and macro expansions; a top-level <code>unsafe</code> lint alone does not establish the transfer invariants. Protocol definitions remain above vOSTD, so adding an operation requires no handwritten device-specific unsafe code.</p>
+<p>Submission captures a valid typed value while it remains stable, preserving <code>bool</code>, <code>char</code>, and enum validity. Byte-oriented ingress must instead validate before constructing Rust values. Runtime checks still enforce sizes, device state, rights, and retention. Capture is synchronous and bounded; the host retains no caller argument address afterward.</p>
+<h3 id="device-discovery-and-configuration"><a class="header" href="#device-discovery-and-configuration">Device discovery and configuration</a></h3>
+<p>A frontend must find a device it is allowed to use and learn its limits before submitting I/O. <code>discover&lt;P&gt;</code> returns matching <code>Device&lt;P&gt;</code> handles; <code>config</code> exposes an attachment’s configuration, and <code>open</code> creates its request queue.</p>
+<div class="background">
+<p><strong>Protection: capabilities.</strong> A capability is an unforgeable handle granting specified access to a particular resource, such as permission to read a file. Possession confers that access; a resource identifier alone does not. Systems that reuse handle slots can attach an object <em>generation</em> to distinguish a removed resource from its replacement and reject stale handles.</p>
+</div>
+
+<p>The <strong>holder</strong>, the host process that creates and controls a kernelet, attaches devices before start, assigning a device instance and restricting its resources, peers, and access rights. Discovery returns a snapshot of those attachments. Live reconfiguration uses removal followed by a new generation; removal rejects new submissions, signals the driver through its IRQ line, and lets existing accesses finish. Handles from an old generation cannot name the replacement.</p>
+<p>TypedIO’s device handles and DMA objects serve as capabilities. vOSTD constructs them with private fields through discovery and OSTD-compatible DMA APIs; a bounded buffer range limits the bytes a request may access. When a request reaches Linux, the host checks the handle’s owning kernelet, object generation, access rights, and permitted use with that device.</p>
+<p>Discovery checks the protocol identity/version, framework ABI version, and supported features. It requires exact agreement on the generated schemas of configuration, request, and reply types; their digests cover field types, variants, limits, target properties, and any directly copied layouts. The checked binding is retained in <code>Queue&lt;P&gt;</code>; submission obtains type information from <code>Message</code>, never from a caller-provided digest.</p>
+<p>Opening reserves queue storage and <strong>completion credits</strong>, one reply slot for each request the queue can accept. It runs in a <strong>sleepable context</strong>, where the calling task may block while waiting for memory or locks. A credit is reserved before accepting a request so a full reply queue cannot block cleanup.</p>
+<p><em>Proposed discovery and opening APIs.</em></p>
+<pre><code class="language-rust">/// An attachment authorized for the current kernelet.
+pub struct Device&lt;P: Protocol&gt; { /* private capability and config */ }
+
+/// Returns matching attachments after validating their schema and generation.
+/// Unsupported schemas return an error rather than an unchecked typed device.
+pub fn discover&lt;P: Protocol&gt;() -&gt; Result&lt;Vec&lt;Device&lt;P&gt;&gt;, DiscoverError&gt;;
+
+impl&lt;P: Protocol&gt; Device&lt;P&gt; {
+    /// Returns the validated configuration snapshot for this attachment generation.
+    pub fn config(&amp;self) -&gt; &amp;P::Config;
+
+    /// Opens a bounded queue with negotiated features and completion credits.
+    /// May allocate and sleep; must not run under a spin-lock or interrupt-disable guard.
+    pub fn open(&amp;self, options: QueueOptions) -&gt; Result&lt;Queue&lt;P&gt;, OpenError&gt;;
+}</code></pre>
+<p>The block configuration supplies capacity, logical-block size (the required transfer unit), transfer limits, and read-only policy. Selecting a device does not bypass those limits: the host checks each submitted operation against the attachment.</p>
+<h3 id="dma-buffers"><a class="header" href="#dma-buffers">DMA buffers</a></h3>
+<p>An asynchronous request needs device-accessible storage that remains allocated until the device finishes. OSTD already provides the public buffer abstractions for this purpose. TypedIO uses <code>DmaCoherent</code> and <code>DmaStream&lt;D&gt;</code> directly, adding trusted request retention inside vOSTD and the host framework.</p>
+<div class="background">
+<p><strong>Memory: DMA storage lifetime.</strong> Retaining or pinning pages keeps their storage available, whereas Rust <code>Pin</code> restricts object movement; neither guarantees exclusive access or device completion. A bounce buffer is separate storage used when direct device access is unsuitable. See <a href="https://docs.kernel.org/6.12/core-api/dma-api-howto.html">Linux’s DMA guide</a> and <a href="https://docs.kernel.org/6.12/core-api/pin_user_pages.html">user-page pinning</a>.</p>
+</div>
+
+<div class="background">
+<p><strong>OSTD: DMA allocation and synchronization.</strong> <code>DmaCoherent::alloc</code> and <code>DmaStream&lt;D&gt;::alloc</code> allocate DMA storage. <code>DmaStream&lt;D&gt;::map</code> takes ownership of an existing <code>USegment</code>, a contiguous run of untyped frames: bytes that may change through userspace or devices, rather than typed kernel objects. Keeping this storage allocated prevents its reuse for typed objects.</p>
+<p>Streaming buffers require <code>sync_to_device</code> before device reads and <code>sync_from_device</code> after device writes. Their sealed direction types—implementable only by OSTD—are <code>ToDevice</code>, <code>FromDevice</code>, and <code>FromAndToDevice</code> (the default); they restrict permitted CPU access and synchronization. The zeroing <code>alloc</code> constructor requires a CPU-writable direction, so it is unavailable for <code>FromDevice</code>; <code>map</code> can use that direction.</p>
+<p>Both DMA types release their mappings on drop. Their byte-access APIs permit concurrent access without providing ordinary Rust references to the bytes. See the inspected <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/mm/dma/dma_coherent.rs">coherent DMA API</a>, <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/mm/dma/dma_stream.rs">streaming DMA API</a>, <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/libs/aster-util/src/mem_obj_slice.rs">slice API</a>, and <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/mm/io/mod.rs">memory-access contract</a>.</p>
+</div>
+
+<p>For vOSTD, the device side of these DMA abstractions is the TypedIO host service. Allocation or mapping prepares storage for that service; submission authorizes a particular request to access a particular range. A disk read needs host write access, corresponding to <code>FromDevice</code>; a disk write needs host read access, corresponding to <code>ToDevice</code>. Bidirectional DMA buffers support either operation, while coherent buffers have no direction parameter. The framework checks the operation’s access requirements against the buffer’s allowed directions before accepting work.</p>
+<div class="background">
+<p><strong>Asterinas: block-I/O requests.</strong> An Asterinas block-I/O request (BIO) groups an operation and its buffer segments. A <code>BioSegment</code> wraps a DMA-buffer range; a <code>SubmittedBio</code> owns the submitted request and reports its final status through <code>complete</code>. These are frontend objects, separate from Linux’s <code>bio</code> objects. See Asterinas’s <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/comps/block/src/bio.rs">BIO types</a>.</p>
+</div>
+
+<p>The block protocol uses the existing bidirectional <code>Slice&lt;Arc&lt;DmaStream&gt;&gt;</code> found in <code>BioSegment</code>. Its <code>Read</code> and <code>Write</code> variants specify the host access required for each request. This preserves the current block interface without converting buffers into new direction-specific wrappers. Protocols with one-way buffers can instead use <code>DmaStream&lt;FromDevice&gt;</code> or <code>DmaStream&lt;ToDevice&gt;</code>.</p>
+<p><em>Proposed frontend use of existing OSTD constructors. <code>buffer</code> is a <code>USegment</code> of at least 4 KiB; the selected vOSTD service accesses coherent memory. The request reuses the allocation; <code>frontend</code> is the initialized driver from the overview.</em></p>
+<pre><code class="language-rust">let dma = Arc::new(DmaStream::map(buffer, true)?);
+let request = BlockRequest::Read {
+    sector,
+    buffers: [Slice::new(Arc::clone(&amp;dma), 0..4096)].try_into()?,
+};
+let reply = wait_reply(frontend.submit(request)?)?;
+if reply.status == BlockStatus::Success {
+    dma.sync_from_device(0..4096)?;
+    // Read the result through dma.reader().
+}</code></pre>
+<p>A caller needing new storage can use <code>DmaStream::alloc</code> or, for a protocol accepting coherent buffers, <code>DmaCoherent::alloc</code>. A frontend with an existing <code>BioSegment</code> can reuse its DMA slice without allocating or mapping again. <code>Slice::new</code> checks its range and panics on invalid input; drivers must validate externally supplied ranges before calling it.</p>
+<h4 id="transfer-and-request-retention"><a class="header" href="#transfer-and-request-retention">Transfer and request retention</a></h4>
+<p>A request retains its local DMA owner and its <strong>grant backing</strong>, the host allocation containing its bytes. The book’s grants supply the storage for kernelet frames. The <a href="#lifetime-and-resource-bounds">lifetime section</a> explains how these independent records survive early drop and instance death.</p>
+<p>The proposed vOSTD DMA constructors register the prepared storage with the host framework and keep its identity private inside the DMA object. The <code>Message</code> support layer uses audited hooks to transfer that identity, range, and permitted access, retain the local owner, and construct a host-local buffer handle. Neither the guest’s <code>Arc</code> pointer nor its reference count or destructor crosses the boundary.</p>
+<p>The initial DMA hooks grant request-scoped host access; they do not transfer DMA ownership between kernelets or import DMA owners in replies. Peer resource transfer supports host-owned pipe endpoints. Importing another instance’s DMA storage would need a separate lifetime and mapping contract.</p>
+<p>Before dispatch, the host validates the owning instance, generation, range, direction, device authorization, and quota. The device address returned by <code>daddr()</code> is neither a host pointer nor sufficient authority. Rejection returns the original request and rolls back provisional retention.</p>
+<p>This support is specific to the recognized DMA types, not a blanket implementation for <code>Arc&lt;T&gt;</code> or <code>Slice&lt;T&gt;</code>. The existing <code>Slice</code> lives in Asterinas’s <code>aster-util</code> library; its audited integration belongs in the shared message-support layer, using vOSTD’s resource hooks, rather than making vOSTD depend on the kernel library. Backends receive host-local counterparts with bounded byte-access operations, not guest DMA objects.</p>
+<h4 id="synchronization-and-host-access"><a class="header" href="#synchronization-and-host-access">Synchronization and host access</a></h4>
+<p>The baseline is Asterinas/OSTD <a href="https://github.com/asterinas/asterinas/tree/ab9a4cfdc726263b3f41ccea0337633e24b443fc">revision <code>ab9a4cfdc726263b3f41ccea0337633e24b443fc</code></a>, vOSTD’s documented API reference. Its DMA module and TypedIO retention hooks are proposed additions to vOSTD.</p>
+<p>The initial vOSTD implementation uses coherent grant-backed storage: the CPU-visible and service-visible bytes are the same allocation. <code>map</code> retains an existing supported segment; <code>alloc</code> obtains supported storage. Unsupported backing is rejected during preparation, allowing the frontend to copy into a supported DMA buffer. The caller’s <code>is_cache_coherent</code> argument cannot authorize an unsafe mapping: vOSTD must establish the actual access properties. DMA preparation requires interrupts enabled under the existing OSTD contract; drivers prepare buffers before entering the non-sleeping submission path.</p>
+<p>The frontend keeps the usual streaming synchronization sequence: <code>sync_to_device</code> before submitting a write, and <code>sync_from_device</code> after read completion and before CPU consumption. These calls need no cache maintenance for the initial coherent storage, but do not replace queue publication ordering or waiting for completion. Coherent buffers omit these calls. Neither API promises that other aliases have stopped accessing the bytes.</p>
+<p>OSTD can also maintain separate CPU-visible and device-visible storage. Supporting that configuration later must preserve its synchronization semantics: the host accesses the registered device-visible storage, and the stream’s sync methods transfer data as required. Selecting the CPU-visible storage merely because it is easier to access would bypass that contract. A separate Linux-side bounce buffer is the host adapter’s responsibility. Its read <em>copy-back</em> must finish copying data into the registered DMA range before completion.</p>
+<div class="background">
+<p><strong>Compilers: opaque byte copies.</strong> Ordinary Rust loads and stores assume its aliasing and data-race rules hold. An <em>opaque copy</em> uses an assembly routine to access concurrently mutable bytes without creating Rust references to them or letting the compiler replace those accesses with ordinary loads and stores. This technique does not by itself establish compatibility with other concurrent access methods.</p>
+</div>
+
+<p>Reusing OSTD DMA types does not by itself make arbitrary Linux CPU accesses safe. TypedIO adds a trusted host byte-access adapter using bounded opaque copies compatible with vOSTD’s assembly-copy model. Safe host APIs expose copying operations, not slices into shared storage. Host parsers validate private snapshots of control data; mutable payload bytes never become unchecked addresses or allocation lengths. Cloned frames, userspace mappings, or pooled aliases may corrupt a faulty frontend’s I/O, but must not induce host Rust undefined behavior.</p>
+<p>Direct hardware DMA is allowed only through an audited target whose entire data path preserves this access model; other targets use host-private bounce buffers. The Linux adapter performs any physical-device DMA mapping separately: vOSTD preparing a buffer for a TypedIO service does not prove that a particular Linux device can access it directly. Application memory initially enters through existing <code>VmReader</code>/<code>VmWriter</code> copying or owned untyped frames; neither an arbitrary userspace address nor a <code>Vec&lt;u8&gt;</code> becomes a DMA resource automatically.</p>
+<h3 id="request-submission-and-completion"><a class="header" href="#request-submission-and-completion">Request submission and completion</a></h3>
+<p>A device queue must handle many requests without making the frontend wait for them in submission order. <code>Queue::try_submit</code> accepts a request and a frontend-chosen <code>RequestTag</code>; <code>try_pop_completion</code> returns whichever completed operation is next available. A completion identifies its request and carries either the protocol reply or a framework error. Each accepted request reserves completion space, so publication never depends on the frontend consuming another result first.</p>
+<p><em>Proposed queue APIs. <code>RequestId</code> is an opaque framework identity containing the queue generation and a non-reused request sequence; <code>RequestTag</code> is a correlation value, not memory authority. The <code>bitflags!</code> macro defines a set that can contain several notification causes at once.</em></p>
+<pre><code class="language-rust">/// A bounded request/completion queue for one device attachment.
+/// Created by `Device::open`; its protocol and attachment generation are fixed.
+pub struct Queue&lt;P: Protocol&gt; { /* private queue and attachment state */ }
+
+bitflags::bitflags! {
+    /// Pending reasons to service a queue, returned by `Queue::take_events`.
+    pub struct QueueEvents: u8 {
+        /// One or more completions were published.
+        /// Drain them with `try_pop_completion`; this flag is not a count.
+        const COMPLETION_AVAILABLE = 1 &lt;&lt; 0;
+
+        /// Submission capacity changed from full to having room for a request.
+        /// Retry `try_submit`; another submitter may have taken that capacity.
+        const CAPACITY_AVAILABLE = 1 &lt;&lt; 1;
+
+        /// The attachment was removed and no longer accepts new requests.
+        /// Accepted requests still require final completion after access ends.
+        const REMOVED = 1 &lt;&lt; 2;
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct RequestTag(pub u64);
+
+pub struct Completion&lt;R&gt; {
+    pub id: RequestId,
+    pub tag: RequestTag,
+    pub result: Result&lt;R, RequestError&gt;,
+}
+
+impl&lt;P: Protocol&gt; Queue&lt;P&gt; {
+    /// Accepts an owned request, or returns it intact on rejection.
+    /// Does not sleep or allocate; a full queue returns `WouldBlock`.
+    pub fn try_submit(&amp;self, request: P::Request, tag: RequestTag)
+        -&gt; Result&lt;RequestId, SubmitError&lt;P::Request&gt;&gt;;
+
+    /// Removes one available completion, regardless of submission order.
+    /// Returns `None` when no completion is currently available.
+    pub fn try_pop_completion(&amp;self) -&gt; Option&lt;Completion&lt;P::Reply&gt;&gt;;
+
+    /// Requests cancellation without establishing that buffer access has ended.
+    pub fn cancel(&amp;self, id: RequestId) -&gt; Result&lt;(), CancelError&gt;;
+}</code></pre>
+<p>Event flags are latched: each remains set until <code>take_events</code> atomically returns and clears it, and repeated occurrences coalesce into one bit. Taking events neither removes completion records nor clears the attachment’s permanent removed state. The <a href="#binding-a-queue-to-an-irq-line">IRQ methods</a> use these flags to coordinate draining and notification delivery.</p>
+<p>The frontend installs its tag-to-request entry <strong>before</strong> calling <code>try_submit</code>, because completion can arrive before submission returns. A tag must be unique among that queue’s accepted requests and unread completions; the framework rejects duplicates. The driver also keeps its local slot reserved until it has dispatched the completion. The returned <code>RequestId</code> supports cancellation; it need not be installed before matching a completion, because the frontend already knows the tag.</p>
+<p>If requests A, B, and C finish in the order C, A, B, draining returns C, A, B and the driver completes each corresponding local request immediately. One interrupt can cover all three. The <a href="#draining-and-re-enabling-notifications">service loop</a> dispatches results to individual callers or a batch without waiting on a particular request.</p>
+<p>An accepted request completes exactly once when host access ends, including requests that fail because of cancellation or device removal. If host access cannot be stopped, its resources remain retained and completion remains pending. Removal can notify the driver earlier, but cannot complete an active request prematurely. Rejection produces no completion and returns the unaccepted request. Dropping a queue handle or forgetting a request ID does not cancel accepted work or release its buffers; trusted records retain the resources independently.</p>
+<p>Submission copies bounded metadata and retains prepared DMA objects in preallocated slots. Resource-transfer failure rolls back provisional ownership before rejection. Queue capacity, retention slots, and completion records are reserved before acceptance; a full queue returns <code>WouldBlock</code>. DMA allocation or mapping, device opening, and large control-message preparation occur outside this path, with interrupts enabled and in a sleepable context as required.</p>
+<h3 id="backend-framework"><a class="header" href="#backend-framework">Backend framework</a></h3>
+<p>The <strong>TypedIO host framework</strong> delivers authorized requests, retains buffers, and returns asynchronous results. Safe backends implement device behavior using this framework and Linux adapters.</p>
+<h4 id="registration-and-dispatch"><a class="header" href="#registration-and-dispatch">Registration and dispatch</a></h4>
+<p>The host registers a backend for an authorized device attachment before the kernelet starts. The registration binds the device’s protocol and configuration to its handler; frontend discovery and queue opening refer to this same attachment. The framework dispatches each accepted operation through a <code>HostRequest</code>, described below.</p>
+<div class="background">
+<p><strong>Linux: worker context.</strong> A work queue schedules deferred work on Linux worker tasks. A <em>control group</em> groups tasks for resource accounting and limits. Shared workers keep their own group membership; queuing work does not automatically charge it to the submitting task’s group. See the book’s <a href="../sharing-a-processor-politely.html">CPU accounting discussion</a>.</p>
+</div>
+
+<p>Handlers run on bounded Linux work queues after the framework releases its service locks. This lets the <em>carrier</em>, the Linux task running a kernelet vCPU, return to kernelet execution; see <a href="../tasks-and-virtual-cpus.html">Tasks and virtual CPUs</a>. A handler may submit asynchronous Linux I/O, but must not wait for the frontend to make progress. Removal stops new dispatch while the framework retains the backend and adapter state needed by outstanding work.</p>
+<h4 id="the-backend-request-handle"><a class="header" href="#the-backend-request-handle">The backend request handle</a></h4>
+<p>The framework constructs one <code>HostRequest&lt;R&gt;</code> per accepted operation. It owns the captured message, authenticated caller identity, retained resources, and reserved reply slot, independently of frontend request state.</p>
+<p>A <strong>host-local message</strong> preserves the protocol’s variants and ordinary fields while replacing kernelet resource owners with bounded host handles. The generated companion <code>host::BlockRequest</code>, for example, replaces DMA owners with access to retained host records. These views come from one shared protocol definition; no guest <code>Arc</code> or reference count transfers.</p>
+<p><em>Proposed common host APIs. <code>R</code> is a host-local request type; <code>Caller</code> identifies the authenticated originating instance and attachment.</em></p>
+<pre><code class="language-rust">/// Handles accepted operations for a registered device.
+pub trait Backend&lt;R&gt;: Send + Sync {
+    fn handle(&amp;self, request: HostRequest&lt;R&gt;);
+}
+
+/// Owns an accepted operation and its right to complete.
+pub struct HostRequest&lt;R&gt; { /* private message and framework record */ }
+
+impl&lt;R&gt; HostRequest&lt;R&gt; {
+    /// Returns the identity established by the framework during admission.
+    pub fn caller(&amp;self) -&gt; Caller;
+
+    /// Borrows the captured message and its bounded host resource handles.
+    pub fn message(&amp;self) -&gt; &amp;R;
+}</code></pre>
+<p><code>message()</code> permits inspection of the operation without separating it from its lifetime record. Buffer handles provide checked byte-copy operations; they do not expose ordinary Rust slices into concurrently mutable kernelet storage. An asynchronous Linux adapter must consume the entire <code>HostRequest</code>, so its buffer access cannot outlive the retained resources.</p>
+<p>The protocol’s generated completion methods, <code>finish</code> and <code>finish_error</code>, consume the request and supply a typed result. The framework publishes that result only after all registered accesses end, then appends a tagged completion and signals the queue’s IRQ line if delivery is enabled. A request handle cannot be cloned or completed twice.</p>
+<p>Dropping a handle before handing it to an asynchronous adapter requests error completion; forgetting one leaves it charged against bounded outstanding work. Neither action releases storage beneath active Linux I/O, and teardown follows the same <a href="#lifetime-and-resource-bounds">lifetime rules</a>.</p>
+<h4 id="example-a-block-backend"><a class="header" href="#example-a-block-backend">Example: a block backend</a></h4>
+<p>The block backend combines a safe per-attachment sequencer with a <code>BlockTarget</code> for an authorized Linux block-device range. The sequencer implements operation selection, range policy, and flush ordering. The target’s audited substrate provides Linux BIO construction, device/DMA lifetime retention, and completion after access ends. The registered handler feeds the sequencer, which submits permitted operations without waiting in the handler; see the <a href="#typedio-block">block design</a>.</p>
+<p><em>Proposed safe backend and registration. Host setup supplies <code>registry</code>, an authorized <code>attachment</code>, and a matching <code>target</code>; <code>attach</code> binds the protocol’s generated host request type to its backend and returns a registration handle retained by host setup.</em></p>
+<pre><code class="language-rust">struct BlockBackend {
+    sequencer: BlockSequencer,
+}
+
+impl Backend&lt;host::BlockRequest&gt; for BlockBackend {
+    fn handle(&amp;self, request: HostRequest&lt;host::BlockRequest&gt;) {
+        self.sequencer.enqueue(request);
+    }
+}
+
+let registration = registry.attach::&lt;BlockProtocol&gt;(
+    attachment,
+    Arc::new(BlockBackend { sequencer: BlockSequencer::new(target) }),
+)?;</code></pre>
+<p>The sequencer owns the request until it submits it or completes it with an error. Once ordering permits, it calls <code>BlockTarget::submit</code>, moving the request into the adapter’s outstanding-I/O record on success. The adapter finishes the request after Linux I/O and any copy-back end.</p>
+<p>If submission fails before taking ownership, it returns a <code>Rejected</code> value containing the intact request and error. The sequencer calls <code>finish_error()</code> on that rejection to complete the request without starting I/O.</p>
+<p>The <a href="#safe-host-submission">host submission section</a> specifies the adapter’s obligations. The <a href="#typedio-vsock">Vsock example</a> shows a different backend using the same request/completion mechanism to route control messages.</p>
+<h3 id="byte-pipes-and-reservations"><a class="header" href="#byte-pipes-and-reservations">Byte pipes and reservations</a></h3>
+<p>A stream needs to preserve byte order across calls and reuse storage as the reader consumes data. A byte pipe supplies <code>Producer</code> and <code>Consumer</code> endpoints for one direction; a connection uses two pipes. A safe backend requests their creation through the host framework, which reserves capacity and transfers the data endpoints in a connection event. The backend retains generic pipe-close authority, described below.</p>
+<p>A pipe uses a circular buffer with host-owned, untyped, zero-initialized storage and trusted indexes. A <strong>reservation</strong> claims a contiguous range while bytes are transferred.</p>
+<p>Each pipe has its own metadata lock and readiness state, avoiding the experiment’s global wake queue. Shared IRQ lines can still schedule several sources’ service routines. Registry lookup and accounting remain bounded operations whose contention must be measured separately.</p>
+<p><code>ProducerReservation::produce</code> transfers bytes into that range; <code>ConsumerReservation::consume</code> transfers bytes out. Both use <code>commit</code> to finalize recorded progress: the producer publishes a prefix, and the consumer releases a prefix for reuse. The direct transfer helpers report partial faults so correct callers can commit only the transferred bytes.</p>
+<p><code>try_reserve</code> never sleeps or waits for space or data. Its <code>limit</code> is an upper bound: any nonempty contiguous range can satisfy the call, even if it is shorter than requested. A zero limit is invalid. A full producer or empty open consumer returns <code>WouldBlock</code>; an empty closed consumer reports end-of-file. Wraparound is handled with successive reservations.</p>
+<p>Each reservation holds <code>&amp;mut</code> access to its endpoint until it is committed or dropped. Endpoints are move-only, so safe code cannot create a second reservation or move an endpoint while that borrow is live. The frontend serializes concurrent application calls; vOSTD and the host still enforce reservation ownership at runtime, including when safe code forgets a reservation.</p>
+<p><em>Proposed common byte-pipe APIs. Private fields also track the claimed range and transferred prefix. <code>produce</code> and <code>consume</code> may be called repeatedly within the reservation; each advances through its remaining range.</em></p>
+<pre><code class="language-rust">impl Producer {
+    /// Reserves up to `limit` bytes without waiting; returns `WouldBlock` if full.
+    pub fn try_reserve(&amp;mut self, limit: usize)
+        -&gt; Result&lt;ProducerReservation&lt;'_&gt;, PipeError&gt;;
+}
+
+pub struct ProducerReservation&lt;'a&gt; {
+    producer: &amp;'a mut Producer,
+    // Private range and progress state.
+}
+
+impl ProducerReservation&lt;'_&gt; {
+    /// Produces bytes directly from `src`, reporting partial progress on a fault.
+    pub fn produce(&amp;mut self, src: &amp;mut VmReader)
+        -&gt; Result&lt;usize, (Error, usize)&gt;;
+
+    /// Publishes a produced prefix and releases unused capacity.
+    /// Rejects a length beyond the progress recorded by transfer operations.
+    pub fn commit(self, bytes: usize) -&gt; Result&lt;(), PipeError&gt;;
+}
+
+impl Consumer {
+    /// Reserves available data without waiting; `Ok(None)` means end-of-file.
+    /// Returns `WouldBlock` if empty but still open.
+    pub fn try_reserve(&amp;mut self, limit: usize)
+        -&gt; Result&lt;Option&lt;ConsumerReservation&lt;'_&gt;&gt;, PipeError&gt;;
+}
+
+pub struct ConsumerReservation&lt;'a&gt; {
+    consumer: &amp;'a mut Consumer,
+    // Private range and progress state.
+}
+
+impl ConsumerReservation&lt;'_&gt; {
+    /// Consumes bytes directly into `dst`, reporting partial progress on a fault.
+    pub fn consume(&amp;mut self, dst: &amp;mut VmWriter)
+        -&gt; Result&lt;usize, (Error, usize)&gt;;
+
+    /// Releases a consumed prefix; the remaining bytes stay available.
+    /// Rejects a length beyond the progress recorded by transfer operations.
+    pub fn commit(self, bytes: usize) -&gt; Result&lt;(), PipeError&gt;;
+}</code></pre>
+<p><em>Proposed production through a connected, mutable <code>tx: Producer</code>. <code>reader</code> is an OSTD <code>VmReader</code>; <code>partial_result</code> separates the transferred count from an optional memory fault.</em></p>
+<pre><code class="language-rust">let mut reservation = tx.try_reserve(reader.remain())?;
+let (n, fault) = partial_result(reservation.produce(reader));
+reservation.commit(n)?;</code></pre>
+<p>The caller reports <code>n</code> and any fault using its device API’s partial-I/O rules. After <code>commit</code> returns, the mutable borrow ends and <code>tx</code> can be used again. The consumer follows the same sequence with <code>try_reserve</code>, <code>consume</code>, and <code>commit</code>, handling <code>Ok(None)</code> as end-of-file. Nonblocking reservation does not imply that accessing application memory cannot fault; no pipe metadata lock is held during the payload transfer.</p>
+<h4 id="vectored-io"><a class="header" href="#vectored-io">Vectored I/O</a></h4>
+<p>Asterinas socket callers supply <code>MultiRead</code> and <code>MultiWrite</code>, which operate on collections of application-memory ranges. Their <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/src/util/iovec.rs">existing methods</a> need a bounded OSTD writer or reader, rather than exposing one underlying buffer. The following reservation-scoped callbacks bridge those interfaces without a staging copy or a dependency from vOSTD on kernel-local traits.</p>
+<p><em>Proposed generic reservation extensions. <code>Infallible</code> describes the retained pipe-side memory; application-memory access can still report a fault.</em></p>
+<pre><code class="language-rust">impl ProducerReservation&lt;'_&gt; {
+    /// Lends bounded pipe storage to a local producer and records its progress.
+    pub fn produce_with&lt;F&gt;(&amp;mut self, transfer: F) -&gt; Result&lt;usize, (Error, usize)&gt;
+    where
+        F: for&lt;'a&gt; FnOnce(&amp;mut VmWriter&lt;'a, Infallible&gt;)
+            -&gt; Result&lt;usize, (Error, usize)&gt;;
+}
+
+impl ConsumerReservation&lt;'_&gt; {
+    /// Lends bounded pipe data to a local consumer and records its progress.
+    pub fn consume_with&lt;F&gt;(&amp;mut self, transfer: F) -&gt; Result&lt;usize, (Error, usize)&gt;
+    where
+        F: for&lt;'a&gt; FnOnce(&amp;mut VmReader&lt;'a, Infallible&gt;)
+            -&gt; Result&lt;usize, (Error, usize)&gt;;
+}</code></pre>
+<p>The callback cannot retain its VM view beyond the reservation’s borrow. The framework checks reported progress against the offered range, then records that count for <code>commit</code>; the direct <code>produce</code>/<code>consume</code> helpers measure their own transfer progress. A faulty callback can misreport progress and corrupt its stream, but cannot access beyond the reservation or expose uninitialized storage. Pipe storage is initialized before first exposure to a new pipe or protection scope; returned counts never grant memory authority.</p>
+<p><em>Proposed Asterinas adapter fragment. <code>source: &amp;mut dyn MultiRead</code> is kernel-local; zero-length I/O returns before reservation. The adapter holds no socket-state spin lock during application-memory access.</em></p>
+<pre><code class="language-rust">let mut reservation = tx.try_reserve(source.sum_lens())?;
+let (n, fault) = partial_result(reservation.produce_with(|dst| source.read(dst)));
+reservation.commit(n)?;</code></pre>
+<p>The receive adapter similarly uses <code>consume_with(|src| destination.write(src))</code>. It commits the reported prefix, or commits zero when peeking without consuming. A driver serializes use of each endpoint with a sleepable lock and releases it before waiting for pipe readiness.</p>
+<h4 id="closing-a-pipe"><a class="header" href="#closing-a-pipe">Closing a pipe</a></h4>
+<p>Closing a connection needs authority that remains with its backend after the data endpoints move. Generic host pipe creation therefore also returns a host-local <code>PipeControl</code>, retained by the creator and not exchangeable. It identifies only that pipe and can be obtained only through checked creation; the safe Vsock backend owns the mapping from a flow to its pipe controls.</p>
+<p><em>Proposed host-only control API; these methods return without waiting for active transfers.</em></p>
+<pre><code class="language-rust">impl PipeControl {
+    /// Stops new production and later publication; published bytes drain to EOF.
+    pub fn close_producer(&amp;self);
+    /// Stops further reservations and production; notifies the producer of closure.
+    pub fn close_consumer(&amp;self);
+    /// Stops both endpoints and discards queued data.
+    pub fn reset(&amp;self);
+}</code></pre>
+<p>Close, reset, reserve, and commit are ordered under the pipe’s host lock. Closing production rejects new producer reservations and later producer commits; closing consumption also rejects new consumer reservations and producer publication. Reset rejects new producer and consumer reservations and their commits.</p>
+<p>An already-running transfer may finish, but its reservation still retains storage and can be finalized for cleanup. Unpublished production is discarded, so a forgotten reservation cannot delay logical closure, although it can retain charged storage until access is known to have ended.</p>
+<p>Dropping a reservation cancels uncommitted progress: a producer returns capacity, while a consumer leaves its data available. Both paths reevaluate readiness, including cancellation of a zero-byte prefix. Forgetting a reservation keeps it charged and prevents another reservation or endpoint transfer; explicit close/reset can still signal terminal state while retaining storage.</p>
+<p>Dropping a live <code>Producer</code>, including one discarded with a completion, closes production and relinquishes its role; dropping a <code>Consumer</code> closes consumption and relinquishes its role. Successful transfer disarms the sender’s wrapper without closing the transferred role; rejection restores ownership.</p>
+<p>Dropping <code>PipeControl</code> releases only that control handle and does not reset live endpoints. These handle drops are bounded and non-sleeping; deferred reclamation uses already reserved records and never releases storage beneath a reservation.</p>
+<p>Forgotten handles remain charged. Instance death revokes its roles through host records after stopping carriers, without running <code>Drop</code>; active accesses still retain storage.</p>
+<h4 id="notifications-and-readiness"><a class="header" href="#notifications-and-readiness">Notifications and readiness</a></h4>
+<p>Notifications should announce possible progress to an interested driver. Reserving bytes publishes neither data nor returned capacity and sends no readiness notification. This follows the <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/book/src/design-proposals/2026-11-06-kernelet-vsock.md#profiling-and-the-reviewed-optimization">Kernelet Vsock notification experiment</a>: avoiding needless wakeups matters even when payload already uses shared storage.</p>
+<p><strong>Readiness</strong> means that an operation can proceed without waiting. <code>SpaceAvailable</code> means the producer can reserve at least one byte; <code>DataAvailable</code> means the consumer can reserve published data. These predicates include reservation ownership, not just ring positions. Readiness is advisory: callers still handle <code>WouldBlock</code> and a prefix shorter than requested.</p>
+<p>Every commit or cancellation checks both endpoints and latches an interested cause when readiness changes from false to true. This includes releasing an occupied role with a zero-byte commit or reservation drop, even though no byte counter changes. Closure and errors have separate terminal causes.</p>
+<div class="background">
+<p><strong>I/O: readiness notification and polling.</strong> Linux <code>poll</code> and <code>epoll</code> let applications wait for readiness, such as readable data, without issuing a blocking read. Their subscriptions can therefore exist independently of blocked readers or writers. Busy polling instead repeatedly checks for work while consuming CPU time, rather than sleeping for notification.</p>
+</div>
+
+<p>A frontend supplies an <strong>interest mask</strong> selecting the readiness causes it needs. It combines local blocking demand with independent poll/epoll subscriptions; the absence of a blocked read or write never proves that nobody is polling. vOSTD sees only the aggregate mask and an IRQ binding, not socket policy or task-wakeup registrations. An empty mask suppresses ordinary readiness delivery, while terminal causes remain pending for a bound driver.</p>
+<p><em>Proposed endpoint notification APIs. <code>ProducerInterest</code> selects <code>SPACE_AVAILABLE</code>; <code>ConsumerInterest</code> selects <code>DATA_AVAILABLE</code>. Both support <code>empty()</code>. Event sets contain those readiness causes plus closure and errors.</em></p>
+<pre><code class="language-rust">impl Producer {
+    /// Binds a line with empty readiness interest and delivery suppressed.
+    pub fn bind_irq(&amp;mut self, line: &amp;IrqLine) -&gt; Result&lt;(), BindError&gt;;
+    /// Replaces readiness interest and suppresses delivery until service/rearm.
+    pub fn set_interest(&amp;mut self, interest: ProducerInterest)
+        -&gt; Result&lt;(), PipeError&gt;;
+    /// Takes pending causes without reserving bytes or changing interest.
+    pub fn take_events(&amp;mut self) -&gt; ProducerEvents;
+    /// Enables delivery only if no eligible cause remains; otherwise returns false.
+    pub fn rearm_irq(&amp;mut self) -&gt; bool;
+}
+
+impl Consumer {
+    /// Binds a line with empty readiness interest and delivery suppressed.
+    pub fn bind_irq(&amp;mut self, line: &amp;IrqLine) -&gt; Result&lt;(), BindError&gt;;
+    /// Replaces readiness interest and suppresses delivery until service/rearm.
+    pub fn set_interest(&amp;mut self, interest: ConsumerInterest)
+        -&gt; Result&lt;(), PipeError&gt;;
+    /// Takes pending causes without reserving bytes or changing interest.
+    pub fn take_events(&amp;mut self) -&gt; ConsumerEvents;
+    /// Enables delivery only if no eligible cause remains; otherwise returns false.
+    pub fn rearm_irq(&amp;mut self) -&gt; bool;
+}</code></pre>
+<p>Interest updates, reservation state changes, and rearming share the pipe’s host lock. Enabling a previously disabled cause checks current readiness and latches it if already true; binding or updating interest also observes terminal state. Disabling a cause removes its obsolete readiness bit but preserves closure and errors. <code>rearm_irq</code> checks pending eligible causes, rather than repeatedly testing an already-ready level, so a continuously ready endpoint cannot cause an interrupt loop.</p>
+<p><em>Proposed initial Asterinas receive setup. Keep read interest enabled for sockets exposed to polling until subscriber lifetimes can be tracked reliably. The preallocated worker services pending causes and rearms; the producer uses <code>SPACE_AVAILABLE</code> in the same way.</em></p>
+<pre><code class="language-rust">rx.set_interest(ConsumerInterest::DATA_AVAILABLE)?;
+service.schedule();</code></pre>
+<p>A frontend with reliable subscription tracking updates the aggregate mask only when demand changes. It may select <code>empty()</code> only when neither blocking callers nor poll subscribers need ordinary readiness; every update schedules service before rearming.</p>
+<p>A blocking frontend installs demand before its final readiness check. Its local wait primitive registers before retrying the entire reserve–transfer–commit operation, then sleeps only if progress remains impossible. The <a href="#data-path-and-waiting-policy">Asterinas adapter</a> preserves signal-aware waits and balances each caller’s demand without removing other waiters or poll subscriptions.</p>
+<p>Publication before interest installation is found by the installation check or retry; publication afterward leaves a pending cause. The worker updates local readiness and wakes waiters before rearming.</p>
+<p>The endpoint lock serializes interest updates with local I/O and is released before sleeping. IRQ callbacks only schedule work; pending causes survive suppression and a reservation’s mutable borrow.</p>
+<p>The <a href="#interrupt-delivery-and-completion-draining">shared IRQ rules</a> still govern delivery and teardown. Terminal notification is never conditional on ordinary readiness interest. Removal racing registration or rearming must either be observed synchronously or leave a pending terminal cause; it cannot require another data commit. Instance death must publish its terminal state without waiting for a lock held by an evicted carrier, with retained host records supporting any deferred cleanup.</p>
+<h3 id="interrupt-delivery-and-completion-draining"><a class="header" href="#interrupt-delivery-and-completion-draining">Interrupt delivery and completion draining</a></h3>
+<p>An interrupt tells a driver that a device needs service; it need not identify a waiting task. TypedIO delivers queue and pipe notifications through OSTD’s <code>IrqLine</code> callback interface. The frontend driver drains results or checks readiness, then chooses whether to run a completion callback, schedule work, or wake a task. Neither the host nor vOSTD maintains task-wakeup registrations for TypedIO requests.</p>
+<div class="background">
+<p><strong>OSTD: IRQ callbacks.</strong> <code>IrqLine::alloc</code> allocates an interrupt line, and <code>on_active</code> registers a callback taking <code>&amp;TrapFrame</code>, the saved processor context. Callbacks execute with local interrupts disabled and should do only short, non-blocking work; this is the <em>top half</em> of interrupt handling. A driver can defer the remaining work to a worker or a <em>bottom half</em>. The line handle owns its callback registrations: dropping it removes those callbacks, while cloning a line shares the line identity but does not copy its registrations. See OSTD’s <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/irq/mod.rs">IRQ model</a> and <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/irq/top_half.rs">IrqLine implementation</a>.</p>
+</div>
+
+<h4 id="binding-a-queue-to-an-irq-line"><a class="header" href="#binding-a-queue-to-an-irq-line">Binding a queue to an IRQ line</a></h4>
+<p>The frontend allocates a line, registers its callback, and binds the queue to that line. vOSTD translates the binding into an authorized host notification route containing the instance, resource generation, line identity, and target vCPU. The host sees no Rust callback address. Delivery enters vOSTD, which looks up the local line and invokes its callbacks.</p>
+<p><em>Proposed IRQ methods for <code>Queue</code>, using the <code>QueueEvents</code> flags defined above.</em></p>
+<pre><code class="language-rust">impl&lt;P: Protocol&gt; Queue&lt;P&gt; {
+    /// Binds this queue to a local IRQ line with notification delivery disabled.
+    ///
+    /// May allocate. After binding, schedule the driver worker to drain completions
+    /// and handle pending notification causes, then call `rearm_irq`.
+    /// Repeat that work if `rearm_irq` returns false.
+    /// This queue will not request an interrupt until rearming succeeds.
+    pub fn bind_irq(&amp;self, line: &amp;IrqLine) -&gt; Result&lt;(), BindError&gt;;
+
+    /// Atomically takes and clears pending `QueueEvents` flags.
+    /// Leaves completion records and the attachment's removed state unchanged.
+    pub fn take_events(&amp;self) -&gt; QueueEvents;
+
+    /// Enables notifications only if no completions or unhandled causes remain.
+    /// Returns false, leaving notifications suppressed, if more service is needed.
+    ///
+    /// Notifications stay disabled while the worker drains the queue, allowing
+    /// one interrupt to cover several completions. A completion can arrive just
+    /// after `try_pop_completion` returns `None`, while delivery is still disabled.
+    /// Returning at that point could leave the completion queued with no interrupt
+    /// to wake the worker. Always finish draining with this handshake.
+    ///
+    /// The check and enabling step share the host lock used for publication.
+    /// Pending work makes it return false, requiring another drain pass.
+    /// Otherwise it enables delivery before releasing the lock, so work published
+    /// after successful rearming requests an interrupt.
+    ///
+    /// # Example
+    ///
+    /// Run this loop in one serialized driver worker after binding the queue
+    /// and whenever its IRQ callback schedules work. `pending.complete` delivers
+    /// each tagged result. `handle_state_changes` handles `CAPACITY_AVAILABLE`
+    /// by prompting submission retries and `REMOVED` by stopping new submissions;
+    /// it does not complete requests whose host accesses are still active.
+    ///
+    /// ```rust
+    /// loop {
+    ///     let events = queue.take_events();
+    ///     // Drain records even if COMPLETION_AVAILABLE was already cleared.
+    ///     while let Some(done) = queue.try_pop_completion() {
+    ///         pending.complete(done.tag, done.result);
+    ///     }
+    ///     handle_state_changes(events);
+    ///     if queue.rearm_irq() {
+    ///         break; // Later work will request an interrupt.
+    ///     }
+    ///     // Work arrived during draining; retry without waiting for an IRQ.
+    /// }
+    /// ```
+    ///
+    /// Scheduling must preserve an IRQ-triggered reschedule even if this worker
+    /// has not returned yet. If a processing budget expires before rearming,
+    /// schedule another run before returning; do not wait for an interrupt
+    /// while delivery remains disabled.
+    pub fn rearm_irq(&amp;self) -&gt; bool;
+}</code></pre>
+<p><em>Proposed frontend setup. <code>service</code> is an existing driver worker with preallocated work state; <code>schedule</code> is safe in interrupt context, coalesces requests, and preserves a reschedule arriving while the worker runs.</em></p>
+<pre><code class="language-rust">let mut irq = IrqLine::alloc()?;
+let weak_service = Arc::downgrade(&amp;service);
+irq.on_active(move |_| {
+    if let Some(service) = weak_service.upgrade() {
+        service.schedule();
+    }
+});
+queue.bind_irq(&amp;irq)?;
+service.schedule(); // Start draining explicitly; this queue cannot notify yet.
+// Keep `irq`, `queue`, and `service` in the frontend until shutdown.</code></pre>
+<p>Binding leaves notification delivery disabled so the frontend can process existing work before enabling interrupts. Completions or removal events may already be pending; waiting for the first interrupt would leave them unprocessed. The worker runs the loop documented on <code>rearm_irq</code>, enabling delivery only when no pending work remains.</p>
+<p>The initial implementation uses a fixed target vCPU for each line. Several queues can share one line; its callbacks schedule the corresponding service routines, which inspect their own queues. A driver retains the original line handle carrying the registrations, not just a clone. Polling drivers may leave a queue unbound and use the same completion-draining API.</p>
+<p>Queue and pipe bindings are bounded resources; the host accounts for bindings and retained notification state. A request completion does not get its own IRQ line.</p>
+<p>The current prototype has virtual-interrupt pending bits and upcalls, but <code>vostd/src/irq/mod.rs</code> does not yet provide <code>IrqLine</code>; <code>vostd/src/vcpu.rs</code> treats <code>VIRQ_LINES</code> as a rescheduling signal. Implementing OSTD-compatible IRQ allocation and callbacks, source routing, and the publication/rearm handshake is proposed work. The framework must retain pending source identities independently of the coalesced vCPU bit and recheck them during dispatch, so acknowledgement cannot erase a concurrent notification.</p>
+<h4 id="draining-and-re-enabling-notifications"><a class="header" href="#draining-and-re-enabling-notifications">Draining and re-enabling notifications</a></h4>
+<p>The host publishes the result with release/acquire synchronization before marking its notification cause pending; the interrupt itself is not a memory barrier. When delivery is enabled, it also suppresses further notifications for that source, sets the virtual-interrupt pending bit, and wakes an idle carrier. Thus an IRQ is a coalesced prompt to inspect state, not one message per completion. Completion records remain queued until consumed, even if interrupts are masked.</p>
+<p>A single serialized service routine drains each queue. Its interrupt callback may do a small bounded amount of work directly, or schedule a worker as above. The <code>rearm_irq</code> example runs in that worker; the local pending table selects the appropriate completion action for each tag.</p>
+<p>Draining alone is insufficient because finding the queue empty and returning from the worker are separate steps. Suppose <code>try_pop_completion</code> returns <code>None</code>, then the host publishes a completion before the worker returns. Notifications are still suppressed, so that publication does not request an interrupt; returning without rearming could leave the completion unprocessed indefinitely.</p>
+<p><code>rearm_irq</code> closes this gap by checking the completion queue and pending causes under the same host lock used for publication. If work remains, it returns <code>false</code> and the worker drains again; otherwise it enables delivery before releasing the lock. Publication therefore either leaves work for another drain pass or requests a new interrupt after rearming. Merely clearing the vCPU’s interrupt bit never consumes a completion or a source’s cause bits.</p>
+<p><code>take_events</code>, completion draining, and rearming use bounded, non-sleeping service operations. A production worker limits work per pass; if its budget expires, it keeps notifications suppressed and schedules another pass before returning. It must not wait for another interrupt while work remains.</p>
+<p>Completion consumption returns submission credits; capacity notifications prompt retry of <code>try_submit</code>, without promising that another producer has not already consumed those credits. Pipe readiness interest must not gate request retirement or completion recording on application waiters: asynchronous drivers still drain abandoned requests. A polling worker can suppress IRQ delivery while actively draining, then use the same rearm handshake before becoming idle.</p>
+<h4 id="waiting-belongs-to-the-frontend"><a class="header" href="#waiting-belongs-to-the-frontend">Waiting belongs to the frontend</a></h4>
+<p>A synchronous driver wrapper can still return a local <code>Pending&lt;R&gt;</code> handle, but that handle is ordinary frontend state. It contains a result slot and an OSTD <code>WaitQueue</code>; neither is registered with the host. Before submission the driver inserts the slot into its tag table. Its completion worker stores the result under the slot’s lock, releases the lock, then calls <code>wake_all</code>. It removes the table entry only after dispatching that result.</p>
+<p><em>Proposed frontend-only, uninterruptible helper. <code>Pending::try_take</code> takes the stored result under a lock; the initialized driver services the queue independently of this waiting task.</em></p>
+<pre><code class="language-rust">fn wait_reply&lt;R&gt;(pending: Pending&lt;R&gt;) -&gt; Result&lt;R, RequestError&gt; {
+    pending.waiters.wait_until(|| pending.try_take())
+}</code></pre>
+<p>OSTD’s <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/ostd/src/sync/wait.rs">WaitQueue::wait_until</a> registers a local waiter and rechecks the condition before sleeping, so completion between the initial check and sleep is not lost. No queue lock is held while waiting.</p>
+<p>For a batch, the same completion worker updates a shared completed list or remaining-count and wakes a batch wait queue; the caller can wait for any result or all results without serializing device completion. Abandoning a local waiting handle does not prevent the worker from draining that request’s completion.</p>
+<h4 id="removing-devices-and-interrupt-bindings"><a class="header" href="#removing-devices-and-interrupt-bindings">Removing devices and interrupt bindings</a></h4>
+<p>On removal, the framework preserves the removed state, records a notification cause, and rejects new operations while outstanding accesses finish. The driver keeps draining their final completions.</p>
+<p>Unbinding disables host routing and invalidates its generation before line reuse; stale notifications cannot reach a replacement binding. Frontend shutdown unbinds the source, unregisters callbacks, and synchronizes with queued worker execution before dropping driver state. Callback removal must synchronize with dispatch and must not run from inside that callback.</p>
+<p>Kernelet death detaches routing and stops carriers before abandoning local callbacks; host resource retirement requires no callback into the dead instance.</p>
+<h3 id="lifetime-and-resource-bounds"><a class="header" href="#lifetime-and-resource-bounds">Lifetime and resource bounds</a></h3>
+<p>Dropping frontend objects cannot be the cleanup protocol: a kernelet may forget them or stop executing entirely. Trusted vOSTD and host records therefore track accepted work independently. Drivers need no additional cleanup API to keep host accesses safe.</p>
+<h4 id="retaining-and-retiring-requests"><a class="header" href="#retaining-and-retiring-requests">Retaining and retiring requests</a></h4>
+<p>Two retention records protect the same bytes. A trusted vOSTD pending reference retains the DMA owner, preventing local frame reuse or retyping; a host-owned <strong>lease</strong> keeps the containing grant backing alive independently of instance teardown. Both records must be established before host acceptance, independently of frontend handles. Host records contain page/range descriptions and host-owned state, never a pointer to a kernelet <code>Arc</code>, destructor, callback, or allocator.</p>
+<p><strong>Retirement</strong> records that backend access has ended. The live kernelet then <em>drains</em> those records: vOSTD processes them, releases its pending references, and makes replies available. <strong>Detachment</strong> disconnects a dead kernelet from host notifications and completion delivery.</p>
+<pre class="mermaid">stateDiagram-v2
+    [*] --&gt; Prepared: retain backing and reserve quota
+    Prepared --&gt; Active: host accepts and retains allocation
+    Prepared --&gt; Released: rejected or dropped before acceptance
+    Active --&gt; Retired: all backend accesses end
+    Retired --&gt; Released: live vOSTD processes final record
+    Active --&gt; Detached: kernelet dies
+    Retired --&gt; Detached: kernelet dies
+    Detached --&gt; Released: no backend access remains
+</pre>
+
+<p>After death, release also waits for carrier eviction and tenant mapping teardown.</p>
+<p>For the overview’s 4 KiB read, abandoning the frontend’s local pending handle leaves both retention records active at least until host access ends. Final completion waits for all CPU accesses, DMA, and any read copy-back. Only then may live vOSTD release its pending reference and publish the reply.</p>
+<p>Internal retirement processing is independent of a caller waiting for its result. A live vOSTD can release its pending DMA reference after processing retirement; the bounded completion record remains until the driver consumes it or the instance is torn down. If the kernelet stops servicing retirement or completions, it exhausts its credits rather than gaining unlimited retained memory.</p>
+<p>Death changes who performs reclamation. The host rejects new work, stops carriers using the existing eviction mechanism, detaches notifications, and destroys tenant mappings before releasing their allocations. The instance’s private state and heap can then be abandoned without invoking vOSTD or kernel-proper destructors. The grant allocation itself stays in a host-owned retired-allocation record until every host lease ends; no completion after detachment touches vOSTD’s reference counts.</p>
+<p>The current prototype frees the grant as a unit, so even one retained page can retain the whole grant. Accounting must charge that full extent.</p>
+<p>Acceptance, removal, and teardown share a lock-protected decision about whether the instance can accept new work. Host ownership is recorded before work is dispatched, including work that completes immediately. Every failure before acceptance rolls back prepared references; after acceptance, exactly one final completion path owns retirement. Generation counters never wrap into reuse: exhaustion permanently disables the affected set of handle slots. Locks protect records, not payload copies, device calls, or waits.</p>
+<p>Cancellation does not establish <strong>quiescence</strong>, the condition in which all current accesses have ended and no new access can begin. Unstarted work can terminate immediately; submitted Linux I/O retains its storage until completion or a backend-specific reset proves no future access. Safe backend APIs cannot release a retained DMA buffer early: borrowed host views cannot outlive their request, and asynchronous Linux wrappers consume the whole request into a framework-owned record of outstanding I/O. Completion publication waits for all such accesses, even if the backend asks to finish earlier.</p>
+<h4 id="resource-bounds"><a class="header" href="#resource-bounds">Resource bounds</a></h4>
+<p><strong>Admission</strong> accepts work only after reserving its resources. It charges DMA registration and retention slots, request and completion records, pipe capacity, the full retained allocations, and queued/running worker slots to the originating kernelet. Limits are reserved before acceptance; completions and teardown need no new allocation. Per-instance limits are backed by host-wide limits, so repeatedly killing and restarting kernelets cannot accumulate unbounded retired grants. Shared pipes are charged once to an explicitly designated attachment owner; a peer cannot evade its own request limits by sending work through them.</p>
+<p>Worker limits bound each instance’s queued and concurrently executing handlers, backed by host-wide limits. Host-private adapter allocations and outstanding I/O records retain the originating attachment’s TypedIO accounting owner until retirement. These quotas do not enforce per-instance CPU time or Linux memory/I/O control-group limits on shared workers: worker execution does not inherit the carrier’s controller membership. Preserving that attribution requires explicit adapter support and is outside the initial guarantee.</p>
+<p>A timeout can fail a peer operation or request cancellation, but cannot authorize freeing memory still accessible by a device. There is no unconditional wall-clock reclamation bound for arbitrary Linux I/O or faulting host user-copy operations. Backends with a bounded reset contract can provide one; otherwise the host <strong>quarantines</strong> the allocation, keeping it charged and unavailable for reuse. It refuses further admission as needed and reports the outstanding resource. This preserves memory safety while making the availability limitation explicit.</p>
+<h2 id="device-designs"><a class="header" href="#device-designs">Device designs</a></h2>
+<p>The following devices combine the common APIs with device-specific policy and existing Asterinas interfaces.</p>
+<h3 id="typedio-vsock"><a class="header" href="#typedio-vsock">TypedIO Vsock</a></h3>
+<h4 id="overview-1"><a class="header" href="#overview-1">Overview</a></h4>
+<p>TypedIO Vsock multiplexes many socket connections over a device attachment. A <strong>flow</strong> is identified by its source and destination addresses, each containing a context identifier (CID) and port. The Asterinas frontend owns its local port bindings, listeners, accept backlogs, and socket state machines. The safe Vsock backend routes control messages between contexts and arranges generic byte pipes for established flows. vOSTD provides typed queues, resource transfer, byte pipes, and IRQ delivery; it does not interpret Vsock addresses or maintain socket tables.</p>
+<div class="background">
+<p><strong>VirtIO: Vsock flows.</strong> VirtIO Vsock identifies traffic using <code>src_cid</code>, <code>src_port</code>, <code>dst_cid</code>, and <code>dst_port</code>. Connection establishment uses <code>REQUEST</code> and <code>RESPONSE</code>; <code>RST</code> rejects or resets a connection, and <code>SHUTDOWN</code> communicates direction closure. Binding a port, listening, and accepting are local socket operations rather than messages in that transport protocol. Payload packets and per-socket buffer credits carry the established stream. See <a href="https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html">VirtIO 1.2, §5.10.6</a>.</p>
+</div>
+
+<p>TypedIO follows this flow-addressed control model. Once a connection is established, its payload uses two byte pipes instead of packets carrying a repeated flow header. Port allocation and connection policy remain in the frontend and safe backend; generic storage retention remains in vOSTD and the host framework.</p>
+<p>Consider endpoint A at <code>42:5000</code> connecting to a listener at B’s <code>7:8000</code>. B’s frontend admits the connection, and the backend obtains two pipes from the generic framework. Each endpoint receives a <code>Producer</code> for sending and a <code>Consumer</code> for receiving: A’s producer feeds B’s consumer, and B’s producer feeds A’s consumer.</p>
+<p><em>Successful connection setup. Both frontends have posted receive slots; transport-send acknowledgements are omitted.</em></p>
+<pre class="mermaid">sequenceDiagram
+    participant A as Endpoint A&lt;br/&gt;42:5000
+    participant H as Vsock backend
+    participant F as Generic pipe framework
+    participant B as Endpoint B&lt;br/&gt;7:8000
+
+    Note over B: Local listener is ready
+    A-&gt;&gt;H: ConnectOffer: 42:5000 to 7:8000
+    H-&gt;&gt;B: Deliver ConnectOffer
+    Note over B: Check listener and reserve backlog space
+    B-&gt;&gt;H: ConnectAccept: 7:8000 to 42:5000
+    H-&gt;&gt;F: Reserve two pipes and delivery resources
+    F--&gt;&gt;H: A-to-B: P_ab, C_ab&lt;br/&gt;B-to-A: P_ba, C_ba
+    H--&gt;&gt;A: Established&lt;br/&gt;tx = P_ab, rx = C_ba
+    H--&gt;&gt;B: Established&lt;br/&gt;tx = P_ba, rx = C_ab
+    Note over A,B: Each side now owns a Producer and a Consumer
+    A-&gt;&gt;B: A-to-B pipe&lt;br/&gt;A.tx produces, B.rx consumes
+    B-&gt;&gt;A: B-to-A pipe&lt;br/&gt;B.tx produces, A.rx consumes
+</pre>
+
+<p><code>P_ab</code> and <code>C_ab</code> are the A-to-B pipe’s producer and consumer; <code>P_ba</code> and <code>C_ba</code> form the reverse pipe. <code>Established</code> attaches these roles to the local sockets.</p>
+<h4 id="protocol-types-and-addressing"><a class="header" href="#protocol-types-and-addressing">Protocol types and addressing</a></h4>
+<p><code>VsockConfig</code> supplies the attachment’s assigned CID and limits on flows, pipe capacity, and control queues. Each local socket selects or binds a port within that CID. One attachment can therefore carry, for example, both <code>(42:5000 → 7:8000)</code> and <code>(42:5001 → 7:8000)</code>. The destination listener distinguishes these connections by their full address pairs.</p>
+<p>If an instance has several Vsock attachments, the frontend also selects the attachment whose configured CID owns the local address.</p>
+<p><code>VsockRequest</code> selects a device operation; <code>VsockControlKind</code> describes a peer handshake or state change.</p>
+<p><em>Proposed shared protocol types, known to both frontend and backend. Address and control types are ordinary exchangeable values; they require no Vsock-specific resource hooks in vOSTD.</em></p>
+<pre><code class="language-rust">/// An operation submitted to the TypedIO Vsock device.
+/// Sending control and receiving events use separate queues.
+#[derive(Message)]
+pub enum VsockRequest {
+    /// Submits a control message for validation and routing to its peer.
+    SendControl(
+        /// The addressed message and connection attempt it concerns.
+        VsockControlMessage,
+    ),
+    /// Posts one receive slot, completed when an incoming event is available.
+    ReceiveEvent,
+}
+
+/// The successful result of a device operation; failures use the error path.
+#[derive(Message)]
+pub enum VsockReply {
+    /// The backend accepted the control message; connection setup may be pending.
+    ControlSent,
+    /// Delivers one incoming event and consumes its posted receive slot.
+    Event(
+        /// The event to dispatch to the frontend’s local socket state.
+        VsockEvent,
+    ),
+}
+
+/// An incoming control message or the data endpoints of an established flow.
+#[derive(Message)]
+pub enum VsockEvent {
+    /// Delivers peer control to the recipient’s socket state machine.
+    Control(
+        /// The message’s destination identifies the local socket.
+        VsockControlMessage,
+    ),
+    /// Completes the handshake and transfers this side’s two pipe roles.
+    Established {
+        /// The source is the peer; the destination is this event’s recipient.
+        flow: Flow,
+        /// Identifies the handshake that created these pipes.
+        attempt: AttemptId,
+        /// Produces bytes from the local destination toward the peer source.
+        tx: Producer,
+        /// Consumes bytes produced by the peer source for the local destination.
+        rx: Consumer,
+    },
+}
+
+/// A control message exchanged between two socket addresses.
+/// Its flow and attempt identify the connection whose state may change.
+/// Stream payload travels through the established byte pipes.
+#[derive(Clone, Copy, Message)]
+pub struct VsockControlMessage {
+    /// Identifies this message’s sender and recipient.
+    pub flow: Flow,
+    /// Distinguishes this handshake from earlier uses of the same address pair.
+    pub attempt: AttemptId,
+    /// Specifies the connection-state transition being communicated.
+    pub kind: VsockControlKind,
+}
+
+/// The meaning of a control message, independent of queue submission.
+#[derive(Clone, Copy, Message)]
+pub enum VsockControlKind {
+    /// Proposes a connection to the destination’s listener.
+    ConnectOffer,
+    /// Admits the peer’s offer; the backend must still establish the pipes.
+    /// This is a protocol response, not the application’s `accept` operation.
+    ConnectAccept,
+    /// Announces permanent closure of one or both sender-side directions.
+    Shutdown(
+        /// The directions being closed, from the control sender’s perspective.
+        ShutdownDirection,
+    ),
+    /// Rejects a pending offer or aborts an existing connection attempt.
+    Reset,
+}
+
+/// Selects which directions the sender of a shutdown message is closing.
+#[derive(Clone, Copy, Message)]
+pub enum ShutdownDirection {
+    /// The sender will produce no more bytes.
+    Send,
+    /// The sender will consume no more bytes from its peer.
+    Receive,
+    /// The sender ends both production and consumption.
+    Both,
+}
+
+/// The ordered address pair carried by a control message or incoming event.
+/// A peer’s response reverses the pair; socket lookup also uses `AttemptId`.
+#[derive(Clone, Copy, PartialEq, Eq, Message)]
+pub struct Flow {
+    /// The sender of control, or the peer of an established-event recipient.
+    pub source: Address,
+    /// The recipient of the control message or established event.
+    pub destination: Address,
+}
+
+/// A socket address within a host-assigned communication context.
+/// Addresses identify sockets but do not grant permission to access them.
+#[derive(Clone, Copy, PartialEq, Eq, Message)]
+pub struct Address {
+    /// The communication context containing the socket.
+    pub cid: ContextId,
+    /// The socket’s port within that context.
+    pub port: Port,
+}
+
+/// Identifies a communication context assigned to a Vsock attachment or the host.
+#[derive(Clone, Copy, PartialEq, Eq, Message)]
+pub struct ContextId(
+    /// The host-assigned numeric context identifier.
+    pub u64,
+);
+
+/// Identifies a local socket binding within one communication context.
+/// A connection is distinguished by both local and peer addresses.
+#[derive(Clone, Copy, PartialEq, Eq, Message)]
+pub struct Port(
+    /// The port number selected or bound by the local socket implementation.
+    pub u32,
+);
+
+/// Identifies one handshake and the connection established from it.
+/// The initiator chooses it and peers echo it throughout the connection.
+#[derive(Clone, Copy, PartialEq, Eq, Message)]
+pub struct AttemptId(
+    /// A value never reused for this address pair within an attachment generation.
+    pub u64,
+);</code></pre>
+<p><code>VsockProtocol</code> implements the common <code>Protocol</code> trait with <code>Config = VsockConfig</code>, <code>Request = VsockRequest</code>, and <code>Reply = VsockReply</code>. These definitions belong to the device protocol; vOSTD uses their generic <code>Message</code> implementations without interpreting their fields.</p>
+<p>A reply from the peer reverses the control message’s source and destination and echoes its <code>AttemptId</code>. Each side indexes its connection state by <code>(local address, peer address, attempt)</code>.</p>
+<p>Attempt IDs prevent delayed messages from changing a later connection. The initiator must not reuse an attempt ID for the same address pair within an attachment generation; stale messages cannot update a new attempt. The backend checks the current attempt and connection state, and attachment removal invalidates its routes. These rules belong to the safe Vsock drivers.</p>
+<p>The backend obtains the sender’s attachment identity from <code>HostRequest::caller</code>, verifies that the source CID belongs to it, and applies the attachment’s peer and port restrictions. A caller-supplied address is routing data, not authority. An unknown destination, disallowed route, or invalid state transition is rejected without allocating an unbounded flow record. Framework resource checks still apply independently when a message transfers pipe endpoints.</p>
+<h4 id="control-delivery-and-connection-setup"><a class="header" href="#control-delivery-and-connection-setup">Control delivery and connection setup</a></h4>
+<p>Incoming connection attempts must reach a frontend even when it has sent no request for that flow. The driver keeps a bounded set of <code>VsockRequest::ReceiveEvent</code> operations posted on a receive queue. The backend holds each accepted operation until an event is available, then completes it with <code>VsockReply::Event(event)</code>; the driver drains that queue through its IRQ callback and replenishes receive slots. This uses the common request/completion mechanism and never blocks a host worker waiting for the kernelet.</p>
+<p>Control sends use a separate queue with independently reserved credits. Completing a send with <code>ControlSent</code> means that the backend accepted the control message; it does not mean that a connection is established. A receive queue occupied by pending receives cannot exhaust the send queue’s credits. Backend pending events, flow records, and pipe storage are bounded and charged; admission reserves space for terminal events so a new connection attempt cannot consume the resources needed to reset an existing flow.</p>
+<p>Connection setup proceeds as follows:</p>
+<ol>
+<li>The initiating frontend selects its local address, installs a connecting socket entry, and sends <code>ConnectOffer</code> with both addresses and a fresh attempt ID.</li>
+<li>The backend validates the source and routes the request to the destination context. The destination frontend looks up its local listener and reserves backlog space. It sends <code>ConnectAccept</code> if the connection can be admitted, or <code>Reset</code> otherwise. No application-level <code>accept</code> call is required to process this handshake.</li>
+<li>On a valid <code>ConnectAccept</code>, the safe backend reserves two generic byte pipes and event capacity for both peers. It publishes an <code>Established</code> event to each side, with the appropriate producer and consumer roles. Pipe creation and endpoint transfer use framework mechanisms; flow lookup and the decision to establish the connection belong to the Vsock backend.</li>
+<li>Each frontend associates the received endpoints with its socket entry. The initiator completes its local connect operation; the listener places the established socket on its local accept queue. An application’s <code>accept</code> dequeues that socket locally.</li>
+</ol>
+<p>Preparation publishes no pipe endpoints until both event deliveries have reserved storage. If allocation fails, the backend rejects the attempt and releases unpublished resources. If a peer disappears after publication, the backend resets the surviving side and closes the associated pipe directions; outstanding reservations retain their storage until access ends. Bounded timeouts can abandon protocol setup, but cannot override those storage lifetimes.</p>
+<p><code>Shutdown</code> describes the sender’s direction closure. Ending production fences new reservations and publication and exposes end-of-file after already-published bytes drain; ending consumption informs the peer that further production cannot succeed. <code>Reset</code> aborts the flow; the backend applies these transitions through generic pipe closure.</p>
+<p>The backend rejects late messages for a retired attempt. It retains bounded retirement state until queued control and teardown work is resolved before permitting address-pair reuse.</p>
+<h4 id="frontend-and-backend-integration"><a class="header" href="#frontend-and-backend-integration">Frontend and backend integration</a></h4>
+<p>Asterinas already separates its local port, listener, and connection tables in the <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/src/net/socket/vsock/transport/space.rs">Vsock transport state</a>. Its current implementation is tied to VirtIO and supports one Vsock device.</p>
+<p>TypedIO integration introduces a transport beneath those socket state machines. TypedIO puts socket operations above vOSTD’s generic mechanisms. Supporting multiple device attachments additionally requires extending device selection. Multiple sockets on one attachment are part of the flow model from the outset.</p>
+<p><em>Proposed frontend receive dispatch. <code>sockets</code> is an Asterinas-side table; its helpers process control transitions or attach pipe endpoints to the identified local socket.</em></p>
+<pre><code class="language-rust">match event {
+    VsockEvent::Control(control) =&gt; sockets.on_control(control)?,
+    VsockEvent::Established { flow, attempt, tx, rx } =&gt; {
+        sockets.establish(
+            flow.destination, flow.source, attempt, tx, rx,
+        )?;
+    }
+}</code></pre>
+<p>The established socket’s send path uses <code>tx.try_reserve</code>, <code>produce</code>, and <code>commit</code>; its receive path uses the corresponding consumer operations. The frontend preserves the existing <code>MultiRead</code>/<code>MultiWrite</code> buffer interfaces, partial-I/O rules, and <code>Pollee</code> readiness notifications. Local connect and accept waiters are awakened by socket-state transitions, not by transport-send completion. See the existing <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/src/net/socket/vsock/stream/connected.rs">connected-stream layer</a>.</p>
+<p><em>Proposed safe backend sketch. <code>route_control</code> implements the validation, routing, handshake, and bounded event publication above. <code>receivers.enqueue</code> uses the authenticated caller to select its incoming-event queue and retains the receive until it can complete with an event, or an error on removal. Both helpers validate the queue’s configured send/receive role.</em></p>
+<pre><code class="language-rust">impl Backend&lt;host::VsockRequest&gt; for VsockBackend {
+    fn handle(&amp;self, request: HostRequest&lt;host::VsockRequest&gt;) {
+        match request.message() {
+            host::VsockRequest::SendControl(control) =&gt; {
+                let result = self.route_control(request.caller(), *control);
+                match result {
+                    Ok(()) =&gt; request.finish(host::VsockReply::ControlSent),
+                    Err(error) =&gt; request.finish_error(error),
+                }
+            }
+            host::VsockRequest::ReceiveEvent =&gt; self.receivers.enqueue(request),
+        }
+    }
+}</code></pre>
+<p>The backend’s route and flow tables remain ordinary safe Rust state above TypedIO’s generic resource and notification mechanisms.</p>
+<div class="background">
+<p><strong>Linux: files and descriptors.</strong> A kernel file object holds an open file or endpoint’s state and operations. A file descriptor is an integer in a particular task’s descriptor table referring to that object. Creating a file on a worker does not install a descriptor in the application’s table.</p>
+</div>
+
+<p>For host applications, a host-local socket adapter owns the host context’s port bindings, listeners, and accept backlog and participates in the same flow protocol. A trusted Linux file adapter exposes accept/read/write/poll, installs descriptors in the calling task, and retains file and pipe resources across asynchronous work. Failure to expose an established connection to an application resets that flow and closes its pipe endpoints safely. This proposed interface preserves Vsock addressing and stream behavior but does not support unchanged host <code>AF_VSOCK</code> binaries.</p>
+<p>The file adapter reports partial user-copy progress and commits only transferred prefixes; a faulting host copy may sleep while its reservation retains storage. A kernelet-to-host or kernelet-to-kernelet stream copies once from the sender’s application memory into a pipe and once from the pipe to the receiver’s memory, without an intermediate backend payload copy. The Vsock backend does not forward established stream payloads. <strong>Zero-copy</strong> here means eliminating a copy at that transport boundary, not eliminating application-memory copies.</p>
+<h4 id="data-path-and-waiting-policy"><a class="header" href="#data-path-and-waiting-policy">Data-path and waiting policy</a></h4>
+<p>The default Vsock path uses direct pipe transfers, interest-gated IRQ delivery, and task-level waits. Waiting inside a Linux carrier would stop unrelated kernelet tasks on that vCPU; the frontend instead parks only the calling task. Busy polling remains an optional policy to evaluate.</p>
+<p>The Asterinas adapter uses <code>Pollee</code>, its readiness registration/cache object, and preserves <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/src/process/signal/poll.rs">its contract</a>: register before checking, notify when readiness arrives, and invalidate cached readiness when it disappears. It exposes no subscriber-count API, so the initial adapter keeps poll interest enabled for exposed sockets, as in the common example. More precise tracking belongs above vOSTD and must account for subscription lifetimes, not just blocked callers.</p>
+<p>The socket frontend keeps Asterinas’s signal-aware <code>SocketPrivate::block_on</code> / <code>Pollable::wait_events</code> path and timeout handling; a new wait queue would use the kernel’s <code>Pause</code> extension. Bare OSTD <code>WaitQueue::wait_until</code> is uninterruptible. Frontend guards balance demand on every return, honoring partial-I/O rules before reporting interruption.</p>
+<p>The host file adapter keeps blocking waits separate from poll/epoll delivery. A <em>wait generation</em> counts blocking notifications and terminal changes. The adapter snapshots it before testing the condition, registers demand before unlocking, and waits only while the generation is unchanged.</p>
+<p>The active file operation retains its endpoint through lock reacquisition and balances demand on every return. Independent poll delivery and terminal wakeups preserve progress across zero-byte cancellation and peer-death races. Linux wait queues and socket policy remain outside vOSTD.</p>
+<p>A large application operation can transfer several available prefixes within a bounded byte/time budget, amortizing service and scheduling overhead. Each prefix is committed promptly, including partial progress before a fault or wait; the driver never waits to fill a batch before publishing a small write. Pipe capacity is negotiated and charged through <code>VsockConfig</code>, not fixed by the prototype’s 64 KiB setting. Measure capacity, batching, and core placement together: larger buffers retain more memory and do not remove request/reply dependencies.</p>
+<h3 id="typedio-block"><a class="header" href="#typedio-block">TypedIO Block</a></h3>
+<div class="background">
+<p><strong>Linux: BIO submission and completion.</strong> Linux’s separate block-I/O object (<code>bio</code>) describes a block operation with page ranges and an end-I/O callback, <code>bi_end_io</code>. A request submitted through <code>submit_bio</code> may complete asynchronously or even before that function returns. See the <a href="https://docs.kernel.org/6.12/core-api/kernel-api.html">Linux 6.12 block API</a> and <a href="https://elixir.bootlin.com/linux/v6.12/source/block/blk-core.c">submission implementation</a>.</p>
+</div>
+
+<p>The block protocol uses distinct read and write variants so the required host access is visible in Rust; both reuse the bidirectional DMA buffers already held by Asterinas BIOs. The host attaches an authorized block-device range with fixed capacity, logical-block size, transfer limits, and read-only policy. Both frontend and backend validate alignment and reject arithmetic overflow; the host derives the real target from attachment authority, never from a request-supplied Linux device number.</p>
+<p>A <strong>flush</strong> asks the device to make earlier writes survive a loss of power before reporting success. <code>BoundedVec</code> below is a framework list bounded by both the schema maximum and the negotiated segment limit.</p>
+<p><em>Proposed block protocol types.</em></p>
+<pre><code class="language-rust">/// A block operation within an attached device's authorized sector range.
+#[derive(Message)]
+pub enum BlockRequest {
+    /// Reads into buffers writable by the host.
+    Read { sector: Sector, buffers: BoundedVec&lt;Slice&lt;Arc&lt;DmaStream&gt;&gt;&gt; },
+    /// Writes bytes readable by the host.
+    Write { sector: Sector, buffers: BoundedVec&lt;Slice&lt;Arc&lt;DmaStream&gt;&gt;&gt; },
+    /// Persists preceding accepted writes before completing.
+    Flush,
+}
+
+/// A final status published only after every buffer access has ended.
+#[derive(Message)]
+pub struct BlockReply {
+    pub status: BlockStatus,
+}</code></pre>
+<p>The initial attachment has one ordered submission queue. At successful admission, the framework assigns the queue-local sequence in <code>RequestId</code> and records it before scheduling workers. The safe per-attachment sequencer follows that accepted order independently of handler invocation order. Each accepted entry reaches it as a request or a terminal record, so cancellation before dispatch leaves no gap; rejected submissions create no entry. This bookkeeping uses the already reserved request slots.</p>
+<p>Data operations may complete out of order, but <code>Flush</code> waits for all earlier accepted writes and their final status, submits the underlying device flush, and completes only after that flush. Later writes are held until that ordering barrier completes.</p>
+<p>Unsupported flush is reported during negotiation and never silently treated as success. Failed or cancelled writes are not made successful by a later flush; their errors remain visible.</p>
+<p>The frontend implements Asterinas’s existing <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/comps/block/src/lib.rs">block interface</a>, <code>BlockDevice::enqueue(SubmittedBio)</code>. It obtains each segment’s <code>Slice&lt;Arc&lt;DmaStream&gt;&gt;</code> through <code>inner_dma_slice()</code>; <code>BioSegment::new_from_segment</code> already accepts <code>USegment</code>. Page-cache callers keep using those objects.</p>
+<p><em>Proposed frontend sketch. <code>request_from_bio</code> checks ranges and direction, creates owned slices by cloning the existing DMA <code>Arc</code>s, and synchronizes write buffers before submission. <code>finish_bio</code> maps the completion result to BIO status and synchronizes successful read buffers before calling <code>SubmittedBio::complete</code>. The pending table is a bounded frontend structure; its helpers roll back ownership on rejection. The IRQ service loop calls <code>drain_completed</code>, then handles notification causes and rearms delivery as described above.</em></p>
+<pre><code class="language-rust">fn enqueue(&amp;self, bio: SubmittedBio) -&gt; Result&lt;(), BioEnqueueError&gt; {
+    let request = request_from_bio(&amp;bio)?;
+    // Publish local state before the host can complete, even on another vCPU.
+    let tag = self.pending.insert(bio)?;
+    match self.queue.try_submit(request, tag) {
+        Ok(_id) =&gt; Ok(()),
+        Err(error) =&gt; self.pending.reject(tag, error),
+    }
+}
+
+fn drain_completed(&amp;self) {
+    while let Some(done) = self.queue.try_pop_completion() {
+        let bio = self.pending.remove(done.tag);
+        finish_bio(bio, done.result);
+    }
+}</code></pre>
+<p>BIOs already contain prepared DMA storage. Request construction uses bounded, preallocated metadata; any path needing new DMA storage or other sleeping preparation uses a bounded staging queue and an Asterinas worker.</p>
+<p>The driver keeps <code>SubmittedBio</code> until retirement, including its <code>BioSegment</code> objects, so normal pooled-buffer reuse follows existing completion ownership. The trusted pending table additionally retains the DMA owner if a buggy driver drops the BIO early. Holding the whole <code>DmaStream</code> does not prevent its safe pool from reusing a subrange; such reuse can corrupt this kernelet’s I/O, but remains legal untyped access and cannot permit storage retyping.</p>
+<p>Synchronous enqueue rejection drops owned segments and the closure, rolls back provisional buffer retention, and returns <code>BioEnqueueError</code>; <code>Bio::submit</code> resets its retained status metadata. The error does not return a BIO. Once enqueue succeeds, every later failure—including preparation or host rejection in a staging worker—calls <code>complete</code> exactly once.</p>
+<p>The I/O path is application or filesystem → existing block/page-cache machinery → BIO segments → TypedIO block frontend → host backend → Linux BIO.</p>
+<p>The inspected <a href="https://github.com/asterinas/asterinas/blob/ab9a4cfdc726263b3f41ccea0337633e24b443fc/kernel/core/src/vm/page_cache/mod.rs">page-cache backend</a> maps an existing cache page for reads, but copies a stable snapshot for writeback. TypedIO preserves that snapshot copy.</p>
+<p>After enqueue succeeds, lower-level failure or device removal becomes a final BIO error after every segment is quiescent. No completion closure crosses the kernelet–host boundary; the frontend calls the original closure only while its kernelet instance is alive.</p>
+<h4 id="safe-host-submission"><a class="header" href="#safe-host-submission">Safe host submission</a></h4>
+<p>The <a href="#example-a-block-backend">block backend example</a> hands its accepted request to the adapter below. This is the ownership boundary between safe device code and the trusted Linux submission machinery.</p>
+<p><em>Proposed trusted adapter’s safe API; <code>host::BlockRequest</code> is generated from the shared request definition.</em></p>
+<pre><code class="language-rust">impl BlockTarget {
+    /// Validates and submits a request within this target's authorized range.
+    /// Consumes all resources on success; rejection returns the intact request.
+    /// Publishes completion only after all BIOs, DMA, and copy-back have ended.
+    pub fn submit(&amp;self, request: HostRequest&lt;host::BlockRequest&gt;)
+        -&gt; Result&lt;(), Rejected&lt;host::BlockRequest&gt;&gt;;
+}</code></pre>
+<p>The trusted wrapper builds Linux BIOs from validated host records and establishes ownership before calling <code>submit_bio</code>. It splits requests to respect device limits on separate memory ranges (<em>scatter/gather</em>), combines their final statuses, and defers cleanup that may sleep until execution leaves the interrupt handler.</p>
+<p>The wrapper retains pages, the backing device, and module code until <code>bi_end_io</code> and all follow-up work are done. Abandoning frontend request state or dropping a safe host request cannot free storage still owned by a submitted BIO. Allocation failures preserve the same ownership rules.</p>
+<p>Direct submission is restricted to coherent, audited DMA paths that do not make incompatible CPU accesses to shared payload. The wrapper selects this mode from trusted target capabilities. For other Linux targets it copies through private bounce storage using the host byte-access adapter; read completion includes the final copy-back. A device mapping or successful Linux page reference alone does not establish that every layer of a storage target permits concurrent shared-byte access.</p>
+<p>These wrappers are proposed work. Linux 6.12’s <a href="https://elixir.bootlin.com/linux/v6.12/source/rust/kernel/block.rs">Rust block module</a> exposes the multi-queue driver module <code>mq</code>, not the complete safe consumer-side submission and retained-shared-buffer interface above. Its <a href="https://elixir.bootlin.com/linux/v6.12/source/rust/kernel/net.rs">network module</a> likewise does not supply this stream file adapter. Safe backends are feasible only after implementing and auditing the BIO, byte-access, file/poll, accounting, and work-lifetime wrappers; their code belongs in the TCB budget.</p>
+<h3 id="typedio-filesystem"><a class="header" href="#typedio-filesystem">TypedIO Filesystem</a></h3>
+<p>A filesystem device can reuse typed requests, DMA buffers, completion credits, and capability-scoped handles. Its protocol must still define lookup, metadata, directory iteration, permissions, and cancellation semantics. Keeping host and kernelet page caches consistent, marking stale cached data invalid, and ordering their locks are additional protocol obligations, not consequences of the queue types. A first implementation should use explicit reads/writes and bounded server requests; host requests to an unresponsive frontend time out without allowing retained memory to be freed prematurely.</p>
+<h3 id="typedio-persistent-memory"><a class="header" href="#typedio-persistent-memory">TypedIO Persistent Memory</a></h3>
+<div class="background">
+<p><strong>Storage: persistent memory.</strong> Persistent memory retains data across power loss and can be accessed with CPU loads and stores. A write visible to another CPU may still reside only in a volatile cache, so <em>durability</em> requires explicit persistence operations and ordering.</p>
+</div>
+
+<p>Persistent memory needs a longer-lived mapping capability, beyond request-scoped DMA retention. Such a capability must remain authoritative across mappings, withdraw access rights (revoke the capability) only after access has stopped, and define persistence ordering and failure behavior. CPU visibility does not imply durability. TypedIO discovery and accounting apply, but this proposal does not claim that byte pipes or block completion already provide safe direct-access persistent memory.</p>
+<h2 id="evaluation-and-next-steps"><a class="header" href="#evaluation-and-next-steps">Evaluation and next steps</a></h2>
+<h3 id="alternatives-and-related-work"><a class="header" href="#alternatives-and-related-work">Alternatives and related work</a></h3>
+<p>The alternatives below are judged against the <a href="#design-goals-and-requirements">design goals and requirements</a>, especially safety, integration, trusted-code size, and efficiency.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Alternative</th><th>Why it is not the initial design</th><th>When to revisit</th></tr>
+</thead>
+<tbody>
+<tr><td>Keep only existing per-device services</td><td>Avoids new framework work but duplicates isolation and lifecycle rules across devices</td><td>If only console output is needed</td></tr>
+<tr><td>Transfer arbitrary native Rust objects</td><td>Couples heaps, layouts, destructors, and unload lifetimes; only checked exchangeable types are supported</td><td>Additional types with audited transfer contracts</td></tr>
+<tr><td>Serialize every message field</td><td>Unnecessary for types with a verified direct-copy representation; retained for composites whose layouts differ</td><td>Measurements or deployment needs favor a uniform encoding</td></tr>
+<tr><td>Require exclusive moves of new TypedIO buffers</td><td>Offers stronger no-mutation semantics but does not fit cloned/mapped OSTD and BIO storage</td><td>Workloads that need immutable snapshots or exclusive zero-copy objects</td></tr>
+<tr><td>Use VirtIO as the native device interface</td><td>Preserves compatibility, but keeps the binary protocol separate from Rust type contracts and constrains device data paths; see <a href="#why-virtio-is-a-poor-fit">motivation</a></td><td>Compatibility with existing VirtIO drivers and backends is the primary goal</td></tr>
+<tr><td>Use shared metadata without locks immediately</td><td>Could reduce service calls, but requires proving safe index validation, publication, and withdrawal of access</td><td>Measurements show metadata operations dominate</td></tr>
+<tr><td>Copy every block payload</td><td>Simplifies access compatibility, but adds bandwidth and latency costs</td><td>Unsupported target/backing; retained as the fallback</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="https://www.usenix.org/conference/osdi20/presentation/narayanan-vikram">RedLeaf (OSDI 2020)</a>, §3.1.1–3.1.5, is the closest ownership baseline. Its exchangeable set includes selected scalar types, recursive composites, tracked shared-heap references (<code>RRef&lt;T&gt;</code>), and supported trait interfaces mediated by proxies. TypedIO adopts recursive admission and tracked resource transfer, but retains existing DMA buffers and device handles rather than a general shared object heap or cross-domain trait calls. Unlike RedLeaf’s pointer exclusion, TypedIO permits raw pointers as opaque addresses without memory access authority.</p>
+<p>RedLeaf’s retry design relies on inputs remaining unchanged across failure. A <a href="https://sing.stanford.edu/site/assets/publications/tiffany-plos26.pdf">later analysis of Rust-system guarantees</a>, §3, shows how interior mutability can violate that assumption. TypedIO excludes interior-mutable metadata and makes no unchanged-input retry claim for its mutable payloads. RedLeaf already demonstrates zero-copy exchange between components isolated by language rules. TypedIO proposes adapting those principles to Linux-backed kernelets and existing OSTD storage.</p>
+<p><a href="https://www.usenix.org/conference/osdi20/presentation/boos">Theseus (OSDI 2020)</a>, §4.1–4.3, motivates preserving types and ownership across interfaces. Its shared runtime and forced stack unwinding, which runs cleanup for stopped tasks, differ from this book’s destructor-abandoning teardown, so its reclamation argument cannot be imported.</p>
+<p><a href="https://tockos.org/assets/papers/tock-sosp2017.pdf">Tock (SOSP 2017)</a>, §4.2–4.4, informs per-client accounting and bounded access; its immediate grant reclamation relies on execution assumptions that concurrent Linux I/O does not satisfy.</p>
+<p><a href="https://www.yecl.org/publications/boos2017eurosys.pdf">State spill (EuroSys 2017)</a>, §§4 and 7, examines state that one component retains on behalf of another. It explains why moving policy out of a module does not remove outstanding callbacks and shared state. TypedIO deliberately retains a small lifecycle record in trusted host storage.</p>
+<h3 id="performance-hypotheses-and-validation"><a class="header" href="#performance-hypotheses-and-validation">Performance hypotheses and validation</a></h3>
+<p>TypedIO avoids device-emulation machinery on the kernelet side, but still pays for service entry, metadata copying, validation, locks, queueing, and wakeups. Reducing those costs is plausible; superiority over a tuned in-kernel VirtIO backend is not established. The <a href="https://mars-research.github.io/doc/2021-plos-ipc-overheads.pdf">inter-component communication study (PLOS 2021)</a>, §§2–3, also motivates measuring register, cache, and abstraction costs rather than counting privilege transitions alone.</p>
+<h4 id="lessons-from-kernelet-vsock"><a class="header" href="#lessons-from-kernelet-vsock">Lessons from Kernelet Vsock</a></h4>
+<p>The <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/book/src/design-proposals/2026-11-06-kernelet-vsock.md#profiling-and-the-reviewed-optimization">earlier experiment</a> compared three notification policies, numbered <strong>0, 1, and 2</strong> in the implementation. The following medians come from 14 benchmark runs per case of serialized tenant echo, counting payload in both directions, with 64 KiB rings. They measure Kernelet Vsock, not TypedIO.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Mode</th><th>Notification policy</th><th style="text-align: right">4 KiB (MiB/s)</th><th style="text-align: right">16 KiB (MiB/s)</th><th style="text-align: right">64 KiB (MiB/s)</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>Reserve and commit notify the original shared wait queue</td><td style="text-align: right">257.3</td><td style="text-align: right">644.9</td><td style="text-align: right">1,510.4</td></tr>
+<tr><td>1</td><td>Suppress reserve notifications</td><td style="text-align: right">321.4</td><td style="text-align: right">709.0</td><td style="text-align: right">2,240.8</td></tr>
+<tr><td>2</td><td>Also separate poll delivery and gate blocking commit wakes on ring demand</td><td style="text-align: right">321.1</td><td style="text-align: right">1,155.1</td><td style="text-align: right">3,320.8</td></tr>
+</tbody>
+</table>
+</div>
+<p>Mode 2 improved goodput over mode 0 by about 1.25×, 1.79×, and 2.20×. At 4 KiB it did not improve median goodput over mode 1, but the median of the per-run 95th-percentile (p95) round-trip latencies fell from 37.77 to 28.69 µs.</p>
+<p>Mode 2 changes poll separation and demand gating together, so this comparison cannot isolate their individual contributions. Copies, service count, carrier parking, and memory protection were unchanged.</p>
+<p>Separate 64 KiB diagnostic runs reduced unsuccessful retries from 20,608 to 1 while copied volume stayed constant. The counters count notification calls, not delivered interrupts; measured reserve/copy/commit intervals include preemption and are not a partition of CPU cost. The <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/book/src/design-proposals/2026-11-06-kernelet-vsock.md#validation-and-evidence">retained evidence</a>, including the <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/prototype/bench/vsock/comparison-summary.txt">benchmark summary</a> and <a href="https://github.com/tatetian/kernelet/blob/6c084ce59c87e3bab00c8e068611ca1d233d8c9e/prototype/bench/vsock/profile-summary.json">profiling counters</a>, supports eliminating needless notifications before changing handles or memory protection.</p>
+<p>These results motivate TypedIO’s <a href="#notifications-and-readiness">notification contract</a> and <a href="#data-path-and-waiting-policy">Vsock waiting policy</a>. Per-pipe locking, subscriber tracking, and task-level IRQ delivery remain unmeasured extensions of that experiment.</p>
+<p>These results establish a design priority, not an optimal configuration or a TypedIO speedup. The measured <code>vhost-vsock</code> reference was faster at 4 KiB, while optimized Kernelet Vsock won at 16 and 64 KiB. Its peer ran outside the VM on a different Linux version; the other peers ran inside. The direct-API diagnostic was only about 1–5% faster than the tenant peer at these sizes and changed both syscall entry and memory access, so it does not identify an isolated syscall cost. The experiment did not exercise TypedIO’s proposed task-level IRQ path or establish multi-connection scalability.</p>
+<h4 id="costs-and-validation"><a class="header" href="#costs-and-validation">Costs and validation</a></h4>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Potential benefit</th><th>Costs and fair baseline</th></tr>
+</thead>
+<tbody>
+<tr><td>Shared stream pipes</td><td>One payload store shared by endpoints; no forwarding copy</td><td>Two application-boundary copies, reservation calls, lock/cache traffic; compare matched virtio-vsock/vhost paths</td></tr>
+<tr><td>Direct block DMA</td><td>Existing BIO storage reaches DMA without an added payload copy</td><td>Buffer-retention bookkeeping and Linux BIO work; VirtIO block can also avoid payload copies</td></tr>
+<tr><td>Bounced block I/O</td><td>Safe compatibility with more targets</td><td>Extra copies may erase any transition savings</td></tr>
+<tr><td>Host scheduling</td><td>No separate userspace backend process</td><td>In-kernel vhost already avoids that process; endpoint syscalls and worker scheduling remain</td></tr>
+<tr><td>Batched requests/events</td><td>Fewer service calls and wakeups per operation</td><td>Latency tradeoffs, queue contention, and readiness bookkeeping</td></tr>
+</tbody>
+</table>
+</div>
+<p>TypedIO itself has not been executed. Its integration constraints come from source inspection; the preceding measurements concern Kernelet Vsock. The prototype baseline is repository revision <code>9cb55eccba6a0afe7ec162b286752ccc5ff267c8</code>, with Linux 6.12 and the Asterinas revision cited above. Existing frame, memory-access, BIO, and socket APIs establish integration constraints; none establishes the soundness or speed of the proposed wrappers.</p>
+<p>Implementation validation must audit every unsafe wrapper against its access and lifetime contract, then test the <a href="#design-goals-and-requirements">stated requirements</a>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Area</th><th>Cases and acceptance criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Message transfer</td><td>Audit nested types, layout mismatches, padding, opaque pointers, dependency admission, stale device/DMA/IRQ generations, and resource-transfer rollback. No invalid Rust value or unauthorized access may be constructed.</td></tr>
+<tr><td>Request lifetime</td><td>Exercise submit-versus-kill, inline/late completion, abandoned requests, early BIO drop, and partial copy-back. No access may reach reclaimed storage; each retired request has one final result and no callback enters a detached instance.</td></tr>
+<tr><td>Queues and IRQs</td><td>Exercise out-of-order completion, shared lines, drain/rearm races, interest installation/removal versus publication or death, polling, and batch waits. Retained work must remain discoverable without a lost wake or unbounded interrupt loop.</td></tr>
+<tr><td>Vsock and pipes</td><td>Exercise concurrent flows, incoming handshakes, delayed controls/address reuse, receive-credit exhaustion, partial/vectored transfers, full-to-available and reservation-release transitions, zero-byte cancellation, poll/epoll-only listeners, interrupted waits, peeking, endpoint drop/transfer, discarded completions, forgotten reservations, and shutdown races. Preserve ordering and partial-I/O behavior; no endpoint may access beyond retained storage.</td></tr>
+<tr><td>Block integration</td><td>Run existing BIO/page-cache callers through pooled buffers, DMA direction/range checks, streaming synchronization, and flush barriers. Preserve completion ownership, writeback snapshots, and persistence ordering.</td></tr>
+<tr><td>Resource bounds</td><td>Exercise saturation, quarantine, and repeated death/restart under per-instance and host-wide quotas. Charges remain until resources can be reclaimed, including whole grants retained by small requests.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Performance comparisons must match backing devices, payload sizes, queue depths, core placement, polling, and batching across userspace and in-kernel VirtIO baselines. A minimal per-device native service with the same storage, scheduling, and copy policy isolates common-framework overhead. Compare direct metadata copying with generated field transfer where both apply; measure throughput, tail latency (delays among the slowest operations), CPU time, payload copies, service/notification counts, and retained memory.</p>
+<p>Keep instrumented diagnostics separate from timing runs; count reservation/commit service calls, eligible and suppressed notifications, IRQ deliveries, worker activations, unsuccessful retries, and lock contention. Use benchmark-only controls to compare reserve-and-commit notifications, commit-only notifications, and independent poll/demand gating within TypedIO, holding storage, locking, and task scheduling fixed. Then isolate subscriber tracking, task-level waits, and batching.</p>
+<p>Cover small-message echo, sustained streaming, multiple connections, and several runnable tasks per vCPU; sweep pipe capacity and verify notification savings do not merely move work into polling or worsen tail latency.</p>
+<p>Include asynchronous backend CPU within a stated accounting scope without adding overlapping endpoint and VM totals. A win in one configuration does not establish a general ordering.</p>
+<h3 id="integration-work"><a class="header" href="#integration-work">Integration work</a></h3>
+<p>Implementation would package the shared protocol definitions in Rust libraries (crates), add frontend adapters in Asterinas and common primitives in vOSTD, and place a Rust host framework beside the endovisor. The image ABI needs versioned discovery, submission, retirement, pipe, and IRQ-routing services. The host grant teardown must defer backing release independently of teardown of the instance’s private state and heap; the accepted ABI and stopping chapters would need updates only after approval.</p>
+<p>The remaining implementation obligations are implementing OSTD-compatible DMA and IRQ interfaces, proving request retention and notification rearming, proving the message-derivation and transfer contracts, auditing each direct-DMA target, proving the cross-kernel byte-access wrapper, and implementing the identified safe Linux wrappers. Failure of those audits requires a copying path or a narrower supported target set, not weakening memory safety.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../design/proposals/2026-10-31-reduce-syscall-overhead.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../design/proposals/2026-10-31-reduce-syscall-overhead.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../assets/mermaid-eefea253.min.js"></script>
+        <script src="../../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

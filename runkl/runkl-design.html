@@ -1,0 +1,536 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>runkl: an OCI runtime for Asterinas kernelets - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-2459343d.css">
+        <link rel="stylesheet" href="../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="runkl-an-oci-runtime-for-asterinas-kernelets"><a class="header" href="#runkl-an-oci-runtime-for-asterinas-kernelets">runkl: an OCI runtime for Asterinas kernelets</a></h1>
+<h2 id="goals"><a class="header" href="#goals">Goals</a></h2>
+<p><code>runkl</code> is a proposed Linux host runtime for running OCI workloads inside an Asterinas kernelet. A caller can create a container from a bundle, inspect its state, and start the application later. The compatibility target is the Linux lifecycle in OCI Runtime Specification v1.3.0 and runc v1.3.0 commands for launching and monitoring noninteractive applications and interactive terminals through containerd, Docker Engine, and Podman. Namespace and backend requirements that remain unresolved are identified below. The <a href="limitation.html">limitations index</a> collects current omissions and temporary behavior.</p>
+<h2 id="oci-runtime-specification"><a class="header" href="#oci-runtime-specification">OCI Runtime Specification</a></h2>
+<h3 id="the-bundle-and-its-configuration"><a class="header" href="#the-bundle-and-its-configuration">The bundle and its configuration</a></h3>
+<div class="background">
+<p><strong>OCI: bundles and runtimes.</strong> The Open Container Initiative defines separate formats for distributing an image and for running an unpacked workload. An OCI runtime takes a local <em>runtime bundle</em> as input. On Linux it contains a top-level <code>config.json</code> and identifies an existing root filesystem directory through <code>root.path</code>. A caller such as a container manager prepares the bundle. The container manager pulls registry images and unpacks their layers before invoking the runtime. <a href="https://github.com/opencontainers/runtime-spec/blob/v1.3.0/bundle.md">OCI filesystem bundle</a></p>
+</div>
+
+<p>The example bundle runs a statically linked server, <code>/bin/server</code>. It reads <code>MODE</code> at startup and handles <code>SIGTERM</code> before exiting. Its read-only root filesystem includes a writable host bind mount at <code>/data</code>.</p>
+<pre><code class="language-text">/bundles/demo/
+├── config.json
+└── rootfs/
+    ├── bin/server
+    ├── data/
+    └── dev/
+</code></pre>
+<p>The comments below explain the example. The on-disk <code>config.json</code> contains plain JSON.</p>
+<pre><code class="language-jsonc">{
+  "ociVersion": "1.3.0",
+  // The runtime resolves this path to /bundles/demo/rootfs on the host.
+  "root": { "path": "rootfs", "readonly": true },
+  "mounts": [
+    // /data stays writable on the read-only root. Writes go to /srv/demo/data on the host.
+    { "destination": "/data", "type": "bind", "source": "/srv/demo/data", "options": ["bind", "rw"] }
+  ],
+  "process": {
+    // The server uses separate stdin, stdout, and stderr. A value of true requests a pseudoterminal.
+    "terminal": false,
+    "user": { "uid": 1000, "gid": 1000 },
+    // The runtime resolves the program and working directory inside the container root.
+    "args": ["/bin/server", "--foreground"],
+    "env": ["MODE=test"],
+    "cwd": "/"
+  },
+  "linux": {
+    // The bundle requests private mount and PID namespaces for the container.
+    "namespaces": [{ "type": "mount" }, { "type": "pid" }]
+  },
+  "hooks": {
+    // During create, this host program reads OCI state on stdin and writes it to the system log.
+    "createRuntime": [{ "path": "/usr/bin/logger", "args": ["logger", "-t", "demo"] }]
+  }
+}
+</code></pre>
+<p>The example assumes that <code>/srv/demo/data</code> exists on the host and is writable by UID 1000, and that <code>/usr/bin/logger</code> is installed on the host. The runtime applies mounts in the listed order, sets up the required Linux <code>/dev</code> symlinks, and includes any caller-supplied annotations in OCI state.</p>
+<h3 id="lifecycle-and-hooks"><a class="header" href="#lifecycle-and-hooks">Lifecycle and hooks</a></h3>
+<p>OCI defines the runtime’s create, query state, start, kill, and delete operations. <a href="https://github.com/opencontainers/runtime-spec/blob/v1.3.0/runtime.md">OCI runtime and lifecycle</a></p>
+<p><a href="../images/runkl-oci-lifecycle.svg"><img src="../images/runkl-oci-lifecycle.svg" alt="OCI lifecycle from create to delete, including hook ordering, early exit before start, signaling, and state queries."></a></p>
+<p>The diagram shows the OCI requirements; <a href="oci-compatibility.html">runkl compatibility</a> defines the deliberate adaptations.</p>
+<p>The <a href="oci-compatibility.html#lifecycle-and-process-identity">compatibility contract</a> defines operation results and state fields. Its <a href="oci-compatibility.html#lifecycle-hooks">hook contract</a> specifies execution environments, ordering and failure handling. The example below shows how a caller uses those operations; the runtime flow later explains how the components implement them.</p>
+<h3 id="from-create-to-delete"><a class="header" href="#from-create-to-delete">From create to delete</a></h3>
+<pre><code class="language-sh">runkl create --bundle /bundles/demo demo
+runkl state demo
+</code></pre>
+<pre><code class="language-json">{"ociVersion":"1.3.0","id":"demo","status":"created","pid":4120,"bundle":"/bundles/demo"}
+</code></pre>
+<pre><code class="language-sh"># The caller can instead create and start another container in one command.
+runkl run --detach --bundle /bundles/demo demo-run
+</code></pre>
+<details>
+<summary>Lifecycle behavior and restart semantics</summary>
+<p>The caller supplies the bundle path and chooses the container ID <code>demo</code>. This example shows the target behavior for the bundle above.</p>
+<p>The state output above shows <code>demo</code> immediately after <code>create</code>, with an illustrative PID. The alternative <code>run --detach</code> command creates and starts <code>demo-run</code>, then returns after startup; the caller later invokes <code>delete</code> to clean it up.</p>
+<p>The caller then runs <code>runkl start demo</code> to release the prepared process. Once the server reports that its TERM handler is installed, the caller can issue <code>runkl kill demo TERM</code>. The command returns when signal delivery is accepted. After the server exits, <code>runkl state demo</code> reports <code>stopped</code> and <code>"pid": 0</code>, following runc v1.3.0. The caller can then run <code>runkl delete demo</code> and reuse the OCI container ID. An ordinary delete while the server is still running fails. <a href="https://github.com/opencontainers/runc/blob/v1.3.0/state.go#L35-L59">runc state output</a></p>
+<p>OCI allows <code>start</code> only in the <code>created</code> state. Docker can nevertheless restart a stopped container because Docker retains its own container record, removes the exited task, and creates a new task for the next run. Each run has its own OCI lifecycle. <a href="https://github.com/moby/moby/blob/v28.5.2/daemon/monitor.go#L55-L72">Docker task cleanup</a> · <a href="https://github.com/moby/moby/blob/v28.5.2/daemon/start.go#L197-L239">Docker task creation</a></p>
+</details>
+<h2 id="runkl-design"><a class="header" href="#runkl-design">runkl design</a></h2>
+<h3 id="architecture"><a class="header" href="#architecture">Architecture</a></h3>
+<p>The common integration uses one <code>runkl</code> executable. Docker Engine and standalone containerd reach it through <code>containerd-shim-runc-v2</code>; Podman uses conmon to launch and monitor the workload. A dedicated Kernelet shim is an alternative for containerd. Both paths use the same host code to manage the sandbox.</p>
+<p><a href="../images/runkl-architecture.svg"><img src="../images/runkl-architecture.svg" alt="Layered architecture of two kernelet sandboxes sharing a Linux host. Each sandbox has separate carriers, an Asterinas kernel, a guest agent, and workload processes."></a></p>
+<p>The endovisor owns each sandbox and Linux schedules its <em>carriers</em>, one host task per virtual CPU. Inside the sandbox, the host-supplied Asterinas kernel schedules the workload, and a runtime-supplied guest agent prepares and supervises it independently of the workload bundle.</p>
+<p>Each host CLI invocation is short-lived. It contacts a persistent PID proxy through a Unix socket; the proxy and guest agent exchange lifecycle messages and workload I/O. Their target transport is TypedIO vsock or VirtIO vsock. A separate filesystem backend exposes the root and mount sources to Asterinas. The operation flow below describes these control and data paths.</p>
+<p><strong>Isolation boundary.</strong> The kernelet provides a VM-like boundary between the guest and the host or other sandboxes. The guest agent and workload are inside that same boundary. The runtime does not add a special process marker to protect the agent from a workload with sufficient guest credentials, and it does not reject <code>CAP_SYS_PTRACE</code> solely for agent isolation. Ordinary Asterinas process and procfs permission checks still apply. Exec completion is tracked separately so a child killed before exec cannot be reported as successfully started.</p>
+<p><a href="../images/runkl-guest-protocol.svg"><img src="../images/runkl-guest-protocol.svg" alt="The CLI launches the PID proxy, which forwards start, signal, and I/O requests to the guest agent. The agent reports workload exit, and the shared host runtime records the result and wakes waiters."></a></p>
+<p>The diagram follows one container across separate CLI invocations. Input and output proceed independently: stdin reaches the child through the proxy and agent, while stdout and stderr return to their respective host endpoints. The exit notification originates in the guest.</p>
+<h3 id="why-a-pid-proxy"><a class="header" href="#why-a-pid-proxy">Why a PID proxy?</a></h3>
+<p>Host monitors need a Linux PID whose signal and exit behavior represents the initial guest workload.</p>
+<p>A carrier PID cannot provide this process identity: one carrier can run several tenant threads, and a tenant task can move between vCPUs. A host signal or namespace lookup using a carrier PID targets that Linux carrier. The proxy separates the host identity expected by the CLI from the handle identifying the process inside Asterinas. <a href="../design/tasks-and-virtual-cpus.html#one-carrier-many-threads">Carriers and tenant threads</a></p>
+<p>The proxy’s PID is the stable host identity written to the pidfile and reported in OCI state. It has its own host process group for manager signaling. The agent retains the corresponding guest identity, whose namespace view is defined by the <a href="pid-namespaces.html">PID namespace design</a>.</p>
+<p>Workload exit and sandbox teardown have different lifetimes. The shared host runtime records the guest exit result independently of the process that receives it: a proxy exits so its host monitor can reap it, while a dedicated shim continues serving requests. The endovisor monitors the proxy through a pidfd and retains the sandbox until explicit retirement. The <a href="#exit-and-delete-retain-the-result-then-reclaim-resources">exit and delete flow</a> defines the ordering and ownership; <a href="#integration-and-code-organization">manager integration</a> explains why the two host interfaces differ.</p>
+<p>The runtime uses the following names consistently in the pseudocode:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Identifier</th><th>Pseudocode name</th><th>Object and use</th></tr>
+</thead>
+<tbody>
+<tr><td>OCI container ID</td><td><code>oci_container_id</code></td><td>The caller names a container, and each CLI invocation looks up its saved container record under this ID. The caller can reuse the name after deletion.</td></tr>
+<tr><td>Sandbox instance ID</td><td><code>saved_instance_key</code></td><td>The bridge generates a 16-byte key and saves it in the private instance directory before sandbox creation. The endovisor registers it with <code>KLET_MANAGE</code> so a later command can reopen the exact sandbox.</td></tr>
+<tr><td>Host proxy PID</td><td><code>host_proxy_pid</code></td><td>Host monitors use this Linux PID to signal and reap the proxy representing the initial workload. The CLI reports it through the pidfile and OCI state.</td></tr>
+<tr><td>Guest process handle</td><td><code>guest_process_handle</code></td><td>The design uses a process handle when describing start and signal requests. In the initial single-process protocol, a private control stream identifies the one workload prepared by that agent.</td></tr>
+<tr><td>Guest process PID</td><td><code>guest_process_pid</code></td><td>The agent uses this Asterinas PID for guest <code>kill</code> and <code>wait4</code> calls, resolving it from the guest process handle.</td></tr>
+<tr><td>Host carrier PID</td><td><code>carrier_host_pid[vcpu_index]</code></td><td>The create CLI obtains this Linux PID from <code>fork</code> in the parent; the child becomes the carrier for the indexed vCPU.</td></tr>
+</tbody>
+</table>
+</div>
+<details>
+<summary>Index, pidfd, and API field names</summary>
+<p><code>vcpu_index</code> is a zero-based index within one sandbox. <code>host_proxy_pidfd</code> is a host process descriptor. The bridge passes the persisted key in <code>klet_manage.id</code> and the proxy pidfd in <code>klet_manage.proxy_pidfd</code>. OCI <code>state.id</code> and <code>state.pid</code> retain their standard meanings.</p>
+</details>
+<h3 id="accessing-the-bundles-filesystem"><a class="header" href="#accessing-the-bundles-filesystem">Accessing the bundle’s filesystem</a></h3>
+<p>The host supplies the Asterinas kernel; the bundle supplies the application’s filesystem and program. The host runtime prepares filesystem sources, an endovisor backend transports access, and an Asterinas driver exposes them to the guest agent. The agent then constructs the workload’s root and mounts.</p>
+<p>For the example bundle, the read-only root and writable <code>/data</code> are separate mounts. Making <code>/data/result</code> update <code>/srv/demo/data/result</code> requires the sharing backend; copying the source into a guest image cannot provide that effect. The <a href="host-bind-mounts.html">filesystem backend design</a> owns backend selection, mount semantics and resource lifetime. <a href="cgroup-mounts.html">Cgroup mounts</a> separately define the guest hierarchy exposed by that filesystem type.</p>
+<p><strong>TODO — implementation:</strong> see <a href="limitation.html#filesystems-and-guest-kernel-limitations">filesystem and guest-kernel limitations</a>.</p>
+<h3 id="runtime-operation-flow"><a class="header" href="#runtime-operation-flow">Runtime operation flow</a></h3>
+<p>The CLI reserves the container ID and starts the host PID proxy. The proxy retains the host workload streams and launches <code>runkl-sandbox</code>, called the <strong>bridge</strong> below. The bridge issues endovisor ioctls and starts the carrier. The agent prepares the workload inside Asterinas. Each pseudocode line names the actor performing the step. The implementation uses endovisor UAPI v2 with <code>KLET_MANAGE</code>, <code>KLET_REOPEN</code>, and <code>KLET_RETIRE</code> for the managed sandbox lifetime.</p>
+<h4 id="create-establish-the-sandbox-and-prepare-the-workload"><a class="header" href="#create-establish-the-sandbox-and-prepare-the-workload">Create: establish the sandbox and prepare the workload</a></h4>
+<p><code>CLI: container_record = reserve_oci_container_id(oci_container_id); config = snapshot_and_validate(bundle)</code></p>
+<p>The create CLI atomically reserves the OCI container ID and snapshots the accepted configuration. It records ownership of mounts, cgroups, and endpoints so a later cleanup CLI can preserve caller-owned resources. Each reuse of an OCI container ID addresses a new instance; pending requests remain bound to the original instance.</p>
+<p>During <code>create</code>, <code>runkl</code> checks that it can honor the requested configuration. A requested mount or access mode that the backend cannot enforce causes creation to fail. The CLI handles a supplied syscall filter according to the <a href="oci-linux-settings.html#linuxseccomp">OCI seccomp policy</a>. It ignores unknown JSON properties and annotation keys when configuring execution. <a href="https://github.com/opencontainers/runtime-spec/blob/v1.3.0/config.md">OCI configuration and extensibility</a> · <a href="https://github.com/opencontainers/runtime-spec/blob/v1.3.0/runtime-linux.md">Linux runtime requirements</a></p>
+<p><code>CLI: host_proxy_pid = launch_proxy(host_io)</code></p>
+<p>The CLI records the proxy PID and its process start time. The proxy opens its command socket and creates two Unix stream socket pairs. It retains one end of each pair and passes the peer descriptors to its bridge child.</p>
+<p><code>bridge: host_proxy_pidfd = pidfd_open(host_proxy_pid, 0)</code></p>
+<p>The bridge verifies that the process identified by the pidfd is its parent. The pidfd remains bound to that process across numeric PID reuse.</p>
+<p><code>bridge: endovisor_fd = open("/dev/endovisor", O_RDWR | O_CLOEXEC)</code></p>
+<p>The bridge checks <code>KLET_GET_API_VERSION</code> and looks up the registered Asterinas image with <code>KLET_KIND_LIST</code>. It uses <code>KLET_KIND_REGISTER</code> with the host-supplied image when installing the shared kind for the first time. <a href="../design/the-endovisor-uapi.html">Endovisor UAPI</a></p>
+<p><code>bridge: persist_new_instance_key(); enter_sandbox_cgroup(); sandbox_fd = ioctl(endovisor_fd, KLET_CREATE, &amp;create)</code></p>
+<p>The bridge records a fresh 16-byte random key before requesting any retained sandbox resources. The bridge enters the requested absolute cgroup v2 path or creates a private child beneath its inherited cgroup. It supplies the image ID, vCPU count, memory and task limits, and boot command line in <code>struct klet_create</code>. The endovisor returns a close-on-exec sandbox descriptor. The initial implementation requests one vCPU.</p>
+<p><code>bridge: ioctl(sandbox_fd, KLET_SET_INITRAMFS, &amp;archive_fd)</code></p>
+<p><strong>Temporary filesystem interface.</strong> The host supplies the agent, a copy of the workload root, and the accepted process configuration in the boot archive. A future filesystem backend needs its own attachment interface. Live host bind mounts require that backend.</p>
+<p><code>bridge: ioctl(sandbox_fd, KLET_MANAGE, &amp;manage)</code></p>
+<p>The bridge supplies the saved key, the process pidfd, and the two peer sockets. The control socket carries lifecycle requests and replies, keepalives, terminal resizes and per-stream output acknowledgements. The data socket carries workload input, output and EOF notifications. The guest sends at most one unacknowledged data frame per output so a slow stdout reader leaves stderr and the control socket usable. The endovisor retains its own references and watches the pidfd. Later CLI invocations can reopen the same sandbox by key even after the proxy or the bridge exits.</p>
+<p><strong>Temporary transport ABI.</strong> Image ABI 9 with the agent-transfer boot requirement exposes the two sockets through the nonblocking <code>agent_xfer</code> service. Inside Asterinas, PID 1 uses <code>/dev/runkl-control</code> and <code>/dev/runkl-io</code>. These endpoints and the two socket fields of <code>KLET_MANAGE</code> can be replaced when vsock becomes available. <a href="../design/the-kernelet-abi.html">Kernelet ABI</a></p>
+<p><code>bridge: vcpu_exec_fd = ioctl(sandbox_fd, KLET_GET_VCPU_EXEC_FD, &amp;vcpu_index); carrier_host_pid = fork()</code></p>
+<p>The endovisor returns a close-on-exec <code>O_PATH</code> descriptor identifying the sandbox and vCPU. The bridge forks the carrier and moves itself back to its original cgroup. The carrier remains in the sandbox’s cgroup.</p>
+<p><code>carrier[vcpu_index]: prctl(PR_SET_NO_NEW_PRIVS, 1); execveat(vcpu_exec_fd, "", argv, envp, AT_EMPTY_PATH)</code></p>
+<p>The Linux child becomes the carrier when <code>execveat</code> succeeds. The bridge waits for it and holds its sandbox descriptor during execution. Asterinas boots the guest agent as PID 1.</p>
+<p><code>agent: read_boot_configuration(); prepare_waiting_child(); send(READY)</code></p>
+<p>PID 1 unshares any requested mount, UTS, IPC and cgroup namespaces before preparing the root and forking the workload. It saves namespace descriptors so it can return to its own view and enter the child’s view for guest hooks. The child applies its process settings and waits on a private start gate. Each managed sandbox currently serves a single OCI process. Its private control socket identifies that instance. The proxy receives <code>READY</code> before the CLI reports successful creation. A bundle without a process can reach <code>created</code>, and its subsequent start fails.</p>
+<p><code>CLI: publish_created(container_record, host_proxy_pid); write_pidfile_if_requested(host_proxy_pid)</code></p>
+<p>The create CLI publishes <code>created</code> and writes the requested pidfile after preparation and the required creation hooks have completed. The create CLI coordinates the creation hooks at the points defined by the <a href="oci-compatibility.html#lifecycle-hooks">hook contract</a>. The CLI can now return; the proxy, agent, and carriers remain available, but the application has not executed.</p>
+<p>The <a href="oci-compatibility.html#lifecycle-hooks">hook compatibility contract</a> defines the host/guest split. Following Kata’s Rust VM path, the create CLI runs <code>createContainer</code> in the sandbox’s host network namespace; the guest agent runs <code>startContainer</code> in the workload’s prepared root and namespace view. Host hooks do not enter Asterinas. Their filesystem effects reach the workload only through the selected backend.</p>
+<p><strong>TODO — implementation:</strong> see <a href="limitation.html#hooks-process-management-and-transport">hook adaptation and snapshot limits</a>.</p>
+<p><code>CLI: on_create_failure: terminate_created_work(); wait_for_sandbox_exit(); cleanup_owned_resources()</code></p>
+<p>On failure, the create CLI initiates termination of any sandbox or waiting child from this attempt and waits before releasing resources the guest could still access. A later cleanup CLI uses the saved instance and ownership records to resume interrupted cleanup through the deletion steps below. Both preserve the bundle, host kernel image, and caller-owned mounts and cgroups.</p>
+<h4 id="start-release-the-prepared-process"><a class="header" href="#start-release-the-prepared-process">Start: release the prepared process</a></h4>
+<p><code>CLI: container_record = lookup_container(oci_container_id); proxy_connection = connect(container_record.proxy_socket)</code></p>
+<p>The start CLI looks up the container record by <code>oci_container_id</code> and connects to its persistent proxy. It uses the accepted configuration rather than rereading an edited bundle.</p>
+<p><code>CLI: serialize_transition(container_record.sandbox_instance_id); require_created(container_record); require_process(container_record.config)</code></p>
+<p>The start CLI uses the shared runtime library to serialize the instance transition, allowing only one start to release the child. It rejects a container outside <code>created</code> or a bundle without <code>process</code>. Concurrent state CLI invocations, including those launched by hooks, must still be able to query state during the transition.</p>
+<p><code>proxy: authorize(caller); send(start(container_record.guest_process_handle))</code></p>
+<p>The start CLI requests startup through the proxy socket. The proxy checks the caller’s authority and sends <code>start</code> to the agent for this instance’s prepared guest process.</p>
+<p><code>agent: run_hooks(startContainer); release_waiting_child()</code></p>
+<p>The agent runs the guest-side start hooks before releasing the child. If a hook fails, the agent reports the failure through the proxy to the start CLI, which initiates the OCI stop-and-destroy sequence described above.</p>
+<p><code>guest_child: execve(program, args, env)</code></p>
+<p>The prepared guest child calls <code>execve</code> to execute the configured application. The child reports setup or exec errors on a close-on-exec descriptor. After EOF, PID 1 queries its unreaped child through a temporary, guest-only ioctl on the control device. Asterinas records whether the child committed exec, so a fatal signal before exec and an immediate exit after exec produce distinct start outcomes.</p>
+<p><code>agent: reply(started_or_start_failed)</code></p>
+<p>The agent reports exec failure to the proxy and preserves or restores the prepared state when OCI requires rollback. On success, the agent sends <code>started</code> before any exit notification for this child, buffering an immediate exit until then. The proxy retains the exec result through the shared runtime library so an interrupted caller can query the outcome.</p>
+<p><code>CLI: on_exec_success: run_hooks(poststart); return_start_result()</code></p>
+<p>The start CLI runs <code>poststart</code> before returning success. If a hook fails, the CLI initiates OCI cleanup even though the application has already executed.</p>
+<p><code>runkl</code> follows OCI hook ordering; runc v1.3.0 differs by invoking <code>poststart</code> during its split <code>create</code> path. <a href="https://github.com/opencontainers/runc/blob/v1.3.0/libcontainer/container_linux.go#L344-L375">runc poststart handling</a></p>
+<h4 id="state-and-signals-address-the-workload-instance"><a class="header" href="#state-and-signals-address-the-workload-instance">State and signals: address the workload instance</a></h4>
+<p><code>CLI: container_record = lookup_container(oci_container_id); oci_state = runtime.state(container_record.sandbox_instance_id)</code></p>
+<p>The state CLI looks up <code>oci_container_id</code> and builds OCI state for <code>container_record.sandbox_instance_id</code> from the recorded lifecycle results. It reports the host proxy PID while the container is created or running.</p>
+<p>A diagnostic client with the instance key and the required privilege can use <code>KLET_REOPEN</code> followed by <code>KLET_GET_STATS</code> to inspect the sandbox and its Linux carriers. The proxy tracks the workload’s OCI state through agent lifecycle reports.</p>
+<p><code>proxy: authorize(caller); send(signal(container_record.guest_process_handle, signo))</code></p>
+<p>The kill CLI looks up the container record by <code>oci_container_id</code> and sends the requested signal to its proxy. The proxy checks the caller’s authority and asks the agent to signal the initial guest process in <code>created</code> or <code>running</code>. The proxy forwards catchable workload signals received directly from host monitors through the same path.</p>
+<p><code>agent: kill(guest_process_pid, signo); reply_delivery_result()</code></p>
+<p>The agent resolves <code>guest_process_handle</code> to <code>guest_process_pid</code> and calls <code>kill</code> inside Asterinas; the guest kernel applies the child’s signal disposition. The agent replies with delivery success or failure; it reports process exit separately.</p>
+<p><code>endovisor: on_proxy_exit: request_sandbox_termination()</code></p>
+<p>The proxy cannot forward a direct <code>SIGKILL</code> because Linux terminates the proxy itself. The endovisor observes the registered proxy’s exit, requests sandbox termination, and retains the instance and its exit record for cleanup.</p>
+<h4 id="exit-and-delete-retain-the-result-then-reclaim-resources"><a class="header" href="#exit-and-delete-retain-the-result-then-reclaim-resources">Exit and delete: retain the result, then reclaim resources</a></h4>
+<p><code>agent: wait4(guest_process_pid, &amp;guest_exit_status, ...); send(exited(guest_process_handle, guest_exit_status))</code></p>
+<p>The agent waits for the guest child and reports its exit code or terminating signal to the proxy asynchronously, even without an active CLI invocation.</p>
+<p><code>proxy: runtime.record_exit(guest_process_handle, guest_exit_status, guest_exit_time); wake_waiters(); publish_stopped()</code></p>
+<p>The proxy uses the shared runtime library to retain the result for <code>guest_process_handle</code> in this sandbox instance, wake waiters, and publish <code>stopped</code>, even if carriers are still shutting down.</p>
+<p><code>proxy: drain_output(); exit(normal_workload_exit_code)</code></p>
+<p>For a normal workload exit, the proxy drains output and exits with the workload’s code so conmon or the runc shim can reap it. The endovisor observes proxy exit and requests sandbox termination. In the alternative dedicated-shim integration, the shim uses the retained result for <code>Wait</code> and <code>TaskExit</code> and continues serving <code>State</code> and <code>Delete</code>.</p>
+<p><code>CLI: container_record = lookup_container(oci_container_id); check_delete_state(container_record, force)</code></p>
+<p>The delete CLI looks up the container record by <code>oci_container_id</code> and checks its state. For a created container, it initiates termination of the waiting process before deletion. For a running container, it rejects deletion unless the caller supplies <code>--force</code>, in which case it initiates termination before cleanup.</p>
+<p><code>bridge: cleanup_sandbox_fd = ioctl(endovisor_fd, KLET_REOPEN, &amp;saved_instance_key)</code></p>
+<p>The delete CLI launches the bridge in cleanup mode. The bridge opens <code>/dev/endovisor</code> and reopens the saved instance. The system descriptor returns a close-on-exec sandbox descriptor even if the proxy has exited.</p>
+<p><code>bridge: ioctl(cleanup_sandbox_fd, KLET_KILL, &amp;reason); read(cleanup_sandbox_fd, &amp;sandbox_exit_record, sizeof(sandbox_exit_record))</code></p>
+<p>The bridge asks the endovisor to stop any remaining carriers. The blocking read returns the final <code>struct klet_exit</code> after all carriers have stopped. The application exit status comes from the separate guest process report.</p>
+<p><code>bridge: ioctl(cleanup_sandbox_fd, KLET_RETIRE); close(cleanup_sandbox_fd)</code></p>
+<p>The endovisor removes the instance key and drops its retained reference. Other holders can finish an outstanding read through a descriptor they already own. The last close releases the remaining sandbox resources. A retry sees <code>ENOENT</code> when it tries to reopen a retired key and can continue removing runtime-owned resources. An unmanaged sandbox follows the original last-close rule.</p>
+<p><code>bridge: release_sandbox_cgroup(); CLI: cleanup_owned_resources(container_record)</code></p>
+<p>The bridge releases the instance’s cgroup membership and removes runtime-owned groups on their last use. The CLI releases its remaining instance files and endpoints, preserving the caller’s bundle and mount sources.</p>
+<p><code>CLI: run_hooks(poststop); remove_container_record(oci_container_id)</code></p>
+<p>The delete CLI runs the remaining <code>poststop</code> hooks and removes the container record, releasing the OCI container ID for reuse. Delayed requests remain bound to the retired instance and must not reach a replacement container under the same ID.</p>
+<details>
+<summary>Host–guest communication and I/O</summary>
+<h4 id="control-transport-and-failure-handling"><a class="header" href="#control-transport-and-failure-handling">Control transport and failure handling</a></h4>
+<p>The target design carries lifecycle messages and workload I/O over TypedIO vsock or VirtIO vsock, through a host backend and matching Asterinas frontend. The proxy and agent must continue processing lifecycle requests and keepalive while standard-stream forwarding is blocked. Both frame their messages to handle partial reads and writes, identify each stream and its EOF, and forward data using bounded chunks, buffering, and readiness notification. The initial implementation uses the two host Unix stream sockets installed by <code>KLET_MANAGE</code> and the PID 1 character devices described above.</p>
+<p>The proxy periodically sends <code>ping</code>, and the agent responds with a matching <code>pong</code>. The agent must answer while lifecycle operations are pending, including while waiting for the child’s exec result. After consecutive missed probes reach a threshold, the proxy requests sandbox termination through <code>KLET_KILL</code> and waits for the sandbox exit record before releasing workload resources. Probe timing remains an implementation parameter; a pending <code>start</code> can still complete normally while the agent continues to answer probes.</p>
+<p>When the control channel closes, the proxy immediately wakes pending callers with a channel failure. If the channel is lost before a process exit report arrives, the sandbox exit record can establish whether the sandbox stopped, but cannot replace the application’s exit status. Recovering that status requires a surviving per-process record; recovery after a lost reply on an otherwise healthy channel remains to be designed.</p>
+<h4 id="standard-streams-and-terminals"><a class="header" href="#standard-streams-and-terminals">Standard streams and terminals</a></h4>
+<p>With <code>terminal: false</code>, the workload receives independent stdin, stdout, and stderr streams. The CLI obtains host endpoints from the caller of <code>create</code> or <code>run</code>; a containerd shim receives them through <code>Create</code>. The proxy, or the dedicated shim in that integration, retains those endpoints after creation and preserves the bytes on each stream. A stderr redirection such as <code>2&gt;server.log</code> must remain effective when the workload starts later.</p>
+<p>The agent and proxy forward the streams over vsock in the proposed I/O path. In an alternative path, a host backend such as TypedIO byte pipes connects host endpoints to a guest stream driver; the final I/O backend choice remains open and is independent of the host PID proxy’s role.</p>
+<p>With <code>terminal: true</code>, the workload needs a controlling terminal that supports terminal settings, foreground process-group signals, and window resizing. The create CLI sends a host PTY master fd to the caller through <code>--console-socket</code>. In the guest PTY proposal, the proxy forwards bytes from the host slave in raw mode to the agent, which manages a guest PTY; the proxy and agent also relay window-size changes. Asterinas handles echo and control characters. An alternative is to expose a bidirectional sandbox console as the controlling terminal; terminal backend selection and guest console-log routing remain open.</p>
+<p>For either I/O path, the proxy and agent, or the corresponding backend and guest driver, drain buffered output before closing its endpoint and deliver input bytes before EOF. They apply backpressure when an output reader is slow. The proxy or dedicated shim can record process exit while final output is still draining.</p>
+</details>
+<h3 id="integration-and-code-organization"><a class="header" href="#integration-and-code-organization">Integration and code organization</a></h3>
+<details>
+<summary>Container manager integration</summary>
+<p>Docker Engine and standalone containerd can use <code>containerd-shim-runc-v2</code> to invoke <code>runkl</code> with runc-style arguments. The shim reads a host PID from the pidfile and uses host process exit to track the workload. Docker selects this path when the operator registers <code>runkl</code> by executable path. <a href="https://github.com/containerd/containerd/blob/v2.2.0/cmd/containerd-shim-runc-v2/process/init.go#L129-L170">Shim pidfile handling</a> · <a href="https://docs.docker.com/reference/cli/dockerd/#configure-runc-drop-in-replacements">Docker runtime configuration</a></p>
+<p>Podman selects <code>runkl</code> as its OCI runtime. Conmon invokes commands such as <code>create --bundle DIR --pid-file FILE</code>, reads the pidfile, and monitors the reported host process. It can also signal that PID or its process group directly, including with <code>SIGKILL</code> for a timeout. The reported PID must therefore provide both signal and exit behavior for the workload. <a href="https://github.com/containers/conmon/blob/d37a16cc6801e4f8d06c1a1f476c2e8a11a66d2e/src/runtime_args.c#L13-L40">conmon runtime arguments</a> · <a href="https://github.com/containers/conmon/blob/d37a16cc6801e4f8d06c1a1f476c2e8a11a66d2e/src/conmon.c#L518-L530">conmon timeout handling</a></p>
+<p>A dedicated Kernelet shim could serve containerd’s Task API directly. It would map task and exec IDs to guest process handles, deliver signals through the guest agent, and use the shared runtime’s per-process exit record to answer <code>Wait</code> and publish <code>TaskExit</code> with the recorded status and exit time. The shim remains available after workload exit for subsequent <code>State</code> and <code>Delete</code> requests. Those operations need no host proxy per guest process. Its choice of reported PID remains open because clients may use that field outside <code>Kill</code> and <code>Wait</code>. <a href="https://github.com/containerd/containerd/blob/v2.2.0/api/runtime/task/v3/shim.proto">containerd Task API</a></p>
+<p>The Task API’s state differs from OCI state: it retains the bundle path, status, and PID, omits the OCI version and annotations, and adds I/O endpoints and exit information. It has no <code>creating</code> status, so preparation can remain internal until <code>Create</code> succeeds. <a href="https://github.com/containerd/containerd/blob/v2.2.0/api/runtime/task/v3/shim.proto#L99-L111">Task State response</a> · <a href="https://github.com/containerd/containerd/blob/v2.2.0/api/types/task/task.proto#L23-L30">Task statuses</a></p>
+<p>Kata illustrates the two PID contracts. Its 1.12 standalone CLI exposed a host shim PID that a monitor could signal and reap. Its 4.4.0 Go containerd shim can report the same hypervisor PID for two containers in one VM. If one guest process exits with code 7, the shim answers <code>Wait</code> for that task from the guest exit report while the other process and the hypervisor keep running. <a href="https://github.com/kata-containers/runtime/blob/1.12.0/cli/create.go#L148-L160">Kata CLI pidfile</a> · <a href="https://github.com/kata-containers/kata-containers/blob/4.4.0/src/runtime/pkg/containerd-shim-v2/create.go#L199-L209">Kata shim PID selection</a> · <a href="https://github.com/kata-containers/kata-containers/blob/4.4.0/src/runtime/pkg/containerd-shim-v2/wait.go#L48-L98">Kata task exit handling</a></p>
+</details>
+<h4 id="command-line"><a class="header" href="#command-line">Command line</a></h4>
+<p>The proposed CLI exposes the lifecycle commands and manager-facing options below. Hook ordering follows OCI v1.3.0 as described above; additional-process support is deferred. Compatibility covers option names and aliases, argument order, defaults, output formats, exit status, and effects such as pidfile creation. The CLI returns an explicit error for unsupported commands and options. <a href="https://github.com/opencontainers/runc/blob/v1.3.0/main.go">runc global options</a> · <a href="https://github.com/opencontainers/runc/blob/v1.3.0/create.go">runc create</a></p>
+<pre><code class="language-text">$ runkl --help
+Usage: runkl [GLOBAL OPTIONS] COMMAND [COMMAND OPTIONS] [ARGUMENTS...]
+
+Global options:
+  --root DIR              runkl stores and looks up container state under DIR.
+  --log FILE              runkl writes runtime logs to FILE (default: stderr).
+  --log-format FORMAT     runkl formats logs as text (default) or json.
+  --debug                 runkl enables debug logging.
+  --version               runkl prints runtime version information.
+
+Commands:
+  create [OPTIONS] CONTAINER_ID
+      runkl prepares the bundle and leaves the initial process waiting for start.
+  start CONTAINER_ID
+      runkl starts the prepared program and returns after the poststart hooks.
+  state CONTAINER_ID
+      runkl prints the container's OCI state as JSON.
+  list [--format FORMAT] [--quiet]
+      runkl lists containers under the selected --root in table format
+      (default) or json. With --quiet (-q), it prints one ID per line.
+  kill CONTAINER_ID [SIGNAL]
+      runkl asks the guest agent to signal the initial process. SIGNAL
+      defaults to TERM and can be a name (TERM or SIGTERM) or a number.
+  delete [--force] CONTAINER_ID
+      runkl removes a stopped container, or terminates and removes one
+      still in created state. With --force (-f), it also kills a running
+      container and succeeds if the ID is already absent.
+  run [OPTIONS] CONTAINER_ID
+      runkl creates and starts the container. In the foreground, it waits
+      for the workload, cleans up, and returns its exit status. With
+      --detach (-d), it returns after startup; the caller later runs delete.
+  features
+      runkl prints its supported OCI features as JSON.
+
+Common command options:
+  -b, --bundle DIR         create, run        Bundle directory (default: cwd).
+      --pid-file FILE      create, run        runkl writes the proxy PID to FILE.
+      --console-socket S   create, run        runkl sends the PTY master fd to S.
+  -d, --detach             run                runkl returns after startup.
+</code></pre>
+<p>The caller uses the same OCI container ID and <code>--root</code> on subsequent commands. For a runc-compatible deletion of a created container, the runtime first terminates the waiting process and then deletes the stopped container. <a href="https://github.com/opencontainers/runc/blob/v1.3.0/delete.go">runc delete</a></p>
+<p>Additional-process support through runc-compatible <code>exec</code> is deferred; it will require a guest process handle and independently observable host PID and exit for each process exposed through <code>--pid-file</code>.</p>
+<h4 id="source-layout"><a class="header" href="#source-layout">Source layout</a></h4>
+<p>The Rust workspace builds three binaries. The CLI and PID proxy use the same executable. The bridge and guest agent each have their own entry point.</p>
+<pre><code class="language-text">kernelet/runkl/
+├── host/
+│   ├── src/
+│   │   ├── main.rs           CLI and PID proxy entry points
+│   │   ├── lifecycle.rs      Create, start, state, signal and delete
+│   │   ├── ipc.rs            CLI-to-proxy requests and replies
+│   │   ├── proxy.rs          Lifecycle requests, signals and guest exit reports
+│   │   ├── proxy/streams.rs  Stdin, separate outputs and terminal resize
+│   │   ├── state.rs          Instance records and recovery
+│   │   ├── config.rs         Validate the supported OCI configuration
+│   │   ├── snapshot.rs       Build the temporary initramfs
+│   │   ├── hooks.rs          Host-side hooks
+│   │   └── unix.rs           Host descriptor and Unix socket operations
+│   └── sandbox/src/
+│       ├── main.rs           Image registration, sandbox creation and carrier launch
+│       ├── placement.rs      Host cgroup selection, membership and cleanup
+│       └── uapi.rs           Typed endovisor ioctl wrappers
+├── agent/src/
+│   ├── main.rs               Guest PID 1, start gate and stream forwarding
+│   ├── namespaces.rs         Prepare workload namespaces and enter them for hooks
+│   ├── filesystem.rs         Mount the workload filesystems and prepare /dev
+│   ├── workload.rs           Credentials, guest hooks and exec
+│   ├── spec.rs               Read the trusted guest boot configuration
+│   └── root_metadata.rs      Restore metadata in the private root snapshot
+├── protocol/src/
+│   ├── lib.rs                Typed lifecycle and I/O frames
+│   ├── memory.rs             Bounds on the per-instance grant
+│   └── spec.rs               Host and guest boot configuration types
+└── tests/                    CLI and manager acceptance drivers
+</code></pre>
+<p>The Linux implementation of the sandbox ioctls lives in <code>kernelet/endovisor/</code>. For example, a start request enters <code>runkl/host/src/lifecycle.rs</code>, reaches the proxy through the container’s command socket, and travels over the control stream to <code>runkl/agent/src/main.rs</code>, where PID 1 releases the waiting child.</p>
+<h2 id="acceptance-criteria"><a class="header" href="#acceptance-criteria">Acceptance criteria</a></h2>
+<p>The following checks describe observable behavior. The CLI lifecycle tests can use a bundle without live host mounts. The filesystem and native-shim checks below identify the backends they exercise.</p>
+<h3 id="oci-lifecycle-and-hooks"><a class="header" href="#oci-lifecycle-and-hooks">OCI lifecycle and hooks</a></h3>
+<p>The driver creates <code>demo</code>, queries <code>state</code>, edits the bundle configuration, and confirms that the application has produced no output. After <code>start</code>, the server reports the arguments, environment, and UID captured at creation. Once its TERM handler is ready, the driver sends TERM, collects the last line of output and the exit status, deletes the container, and reuses its OCI ID.</p>
+<p>The driver checks hook order and queries state from a hook. Host hooks receive the proxy PID; guest hooks receive the workload PID in their execution namespace. For the deliberate <code>createContainer</code> adaptation, verify the sandbox host network namespace and host filesystem view rather than claiming OCI container-namespace execution. A failing create or start hook triggers cleanup and <code>poststop</code>. The upstream OCI runtime tests can supplement these checks. <a href="https://github.com/opencontainers/runtime-tools">OCI runtime validation tools</a></p>
+<h3 id="container-managers-and-host-process-identity"><a class="header" href="#container-managers-and-host-process-identity">Container managers and host process identity</a></h3>
+<p>The driver starts the same workload through <code>ctr</code> with the runc shim, Docker Engine with the registered runtime path, and Podman/conmon. Each manager can deliver TERM, observe the exit code, collect the last output, and remove the container. The driver compares the pidfile with <code>state.pid</code>, signals that PID directly, and exercises process-group signaling with <code>podman run --timeout</code>. A second container continues running throughout cleanup of the first.</p>
+<h3 id="standard-streams-and-interactive-terminals"><a class="header" href="#standard-streams-and-interactive-terminals">Standard streams and interactive terminals</a></h3>
+<p>With <code>process.terminal</code> set to false, the driver supplies distinct host endpoints for stdin, stdout, and stderr. It writes input and closes stdin. The workload receives every byte before EOF, and each output stream reaches its designated endpoint, including the last bytes written before exit.</p>
+<p>With <code>podman run -it</code>, the driver starts a shell, checks that it has a controlling terminal, resizes the host terminal, and verifies the new size with <code>stty size</code>. It interrupts a foreground <code>sleep</code> with Ctrl-C and confirms the shell accepts the next command.</p>
+<h3 id="concurrent-requests-and-failure-recovery"><a class="header" href="#concurrent-requests-and-failure-recovery">Concurrent requests and failure recovery</a></h3>
+<ul>
+<li>Two concurrent starts execute the program once. An immediate exit after successful exec reaches the proxy after the start reply, with the correct exit status. A fatal signal before start leaves the container stopped.</li>
+<li>A delayed signal bound to a deleted sandbox cannot reach a new sandbox using the same OCI ID. If the proxy dies, a fresh cleanup CLI reopens the saved instance and waits for termination before releasing resources. Closing an ordinary descriptor leaves the instance available, and explicit destruction prevents further reopen.</li>
+<li>With the control channel open, missed keepalive replies trigger sandbox termination at the configured threshold. Closing the channel wakes pending callers. Cleanup waits for the sandbox exit record before releasing resources the guest could still access.</li>
+</ul>
+<h3 id="filesystem-access"><a class="header" href="#filesystem-access">Filesystem access</a></h3>
+<p>With an initramfs snapshot, <code>create</code> rejects the example bundle’s live bind mount. With a sharing backend, the same bundle starts, writes under its read-only root fail, and writing <code>/data/result</code> updates <code>/srv/demo/data/result</code> on the host. The host file survives deletion. The driver also checks that creation rejects a requested access mode the selected backend cannot enforce.</p>
+<h3 id="native-containerd-shim-if-implemented"><a class="header" href="#native-containerd-shim-if-implemented">Native containerd shim, if implemented</a></h3>
+<p>The driver signals one of two running tasks by ID. That task’s TERM handler exits with code 7. The shim answers <code>Wait</code> and publishes <code>TaskExit</code> with the same exit status and time. The driver can still query and delete the stopped task while the second task continues running.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../runkl/developer-guide.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../runkl/limitation.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../runkl/developer-guide.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../runkl/limitation.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-c2a407aa.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../assets/mermaid-eefea253.min.js"></script>
+        <script src="../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

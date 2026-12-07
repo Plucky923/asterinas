@@ -1,0 +1,999 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2026-11-28 Linux mm invariants and tenant page tables - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="2026-11-28-linux-mm-invariants-and-tenant-page-tables"><a class="header" href="#2026-11-28-linux-mm-invariants-and-tenant-page-tables">2026-11-28 Linux mm invariants and tenant page tables</a></h1>
+<ul>
+<li>Status: Draft</li>
+<li>Author(s): Plucky923</li>
+<li>Discussion: First-principles analysis of Linux 6.12 (<code>x86_64</code>) user-space virtual memory invariants and concrete in-tree design for updating tenant page tables.</li>
+<li>Affected chapters: <a href="../carrier-hooks.html">Carrier hooks and patch overview</a>, <a href="../carriers.html">Carriers</a>, <a href="../two-stacks.html">Two stacks</a>, <a href="../into-user-mode-and-back.html">Into user mode and back</a>, <a href="../stopping-a-kernelet.html">Stopping a kernelet</a>, <a href="../tenant-memory-on-linux-page-tables.html">Tenant memory on Linux’s page tables</a>, and <a href="../what-vostd-adds-on-top.html">What vOSTD adds on top</a> (related proposal: 2026-11-16 Principles of API virtualization).</li>
+<li>Implementation or experiments: Static entry discovery and Linux 6.12 (<code>x86_64</code>) source audits are complete across Layer 3 VMAs, Layer 2 <code>mm-&gt;pgd</code> page tables, and module-exported APIs; prototyping and benchmarking the proposed <code>0</code>-VMA in-tree hardware page-table interface (<code>kernelet_pgd_apply()</code>) remain pending.</li>
+</ul>
+<h2 id="summary"><a class="header" href="#summary">Summary</a></h2>
+<p>This proposal analyzes how Linux 6.12 (<code>x86_64</code>) organizes user-space virtual memory around <code>struct mm_struct</code> (Layer 3 VMAs and Layer 2 <code>mm-&gt;pgd</code> hardware page tables), distinguishes structural designs from brittle workarounds, and specifies an in-tree design for realizing OSTD’s <code>VmSpace</code> and <code>CursorMut</code> without hardware virtualization.</p>
+<p>First-principles analysis eliminates three classes of approaches: writing <code>CR3</code> directly outside <code>struct mm_struct</code> violates <strong>Linux Invariant 1</strong>; relying solely on Linux’s existing driver-oriented module exports cannot match OSTD’s <code>CursorMut</code> semantics at near-native performance; and writing <code>mm-&gt;pgd</code> directly out of tree (both with a VMA and with <code>0</code> VMAs) breaks <strong>Linux Invariant 3</strong> (and <strong>Linux Invariant 2</strong> under <code>0</code> VMAs) and drifts silently across LTS releases. Because Linux must remain the sole in-tree writer of <code>mm-&gt;pgd</code>, only two viable in-tree batched designs remain inside <code>mm/kernelet_mm.c</code>: a <strong><code>0</code>-VMA direct hardware page-table interface</strong> (<code>kernelet_pgd_apply()</code>) and an <strong>in-VMA batched interface</strong> over one dedicated <code>VM_PFNMAP</code> VMA (<code>kernelet_vm_apply()</code>).</p>
+<p>We propose the <strong><code>0</code>-VMA + <code>kernelet_pgd_apply()</code></strong> design (with the single-VMA interface as a parallel alternative): marking Kernelet address spaces with a single <code>MMF_KERNELET</code> bit in <code>mm-&gt;flags</code>, isolating batched page-table updates and TLB flushing in <code>mm/kernelet_mm.c</code> (with no <code>mmap_lock</code> on any page-table edit, page-table pages drawn from a sandbox-owned pool so that applying changes never sleeps, and RCU reclamation of PTE pages that <code>UNMAP</code> empties), keeping direct hardware user copies via validated exception tables, and touching existing core files in only three small places (<code>coredump.h</code> for <code>MMF_KERNELET</code>, <code>exit_mmap()</code> in <code>mm/mmap.c</code>, and <code>do_user_addr_fault()</code> in <code>arch/x86/mm/fault.c</code>). Accepted Design and <code>prototype/</code> remain unchanged pending review and prototype benchmarks.</p>
+<h2 id="problem-and-motivation"><a class="header" href="#problem-and-motivation">Problem and motivation</a></h2>
+<h3 id="two-kernels-sharing-one-machine"><a class="header" href="#two-kernels-sharing-one-machine">Two kernels sharing one machine</a></h3>
+<p>Hardware virtualization keeps two operating systems apart with CPU-enforced boundaries: virtual CPUs, two-dimensional page tables, and an isolated guest physical address space. <strong>Removing hardware virtualization removes those boundaries.</strong> Kernelet runs a second OS kernel inside Linux’s kernel address space, so both kernels must share the <strong>same hardware address translation, physical RAM, and host threads</strong>. Because Linux is designed as the <strong>sole owner</strong> of these resources, letting both kernels coexist safely and efficiently is the root problem this proposal addresses.</p>
+<h3 id="what-the-design-must-achieve"><a class="header" href="#what-the-design-must-achieve">What the design must achieve</a></h3>
+<p>In this shared environment, the guest kernel keeps its own virtual-memory policies above OSTD’s narrow mechanism interface (centered on the <strong>non-sleeping page-table cursor <code>CursorMut</code></strong>, TLB flushes, and bounded physical frame allocation). Realizing that interface requires three goals:</p>
+<ul>
+<li><strong>Isolation:</strong> confine each tenant strictly to its assigned physical memory and execution domain.</li>
+<li><strong>Host invariant safety across Linux LTS releases:</strong> preserve Linux’s internal kernel invariants with minimal host kernel changes so the host remains sound across kernel versions.</li>
+<li><strong>Near-native performance:</strong> keep frequent memory operations competitive with hardware virtualization, which justifies forgoing it.</li>
+</ul>
+<h3 id="why-these-three-goals-conflict"><a class="header" href="#why-these-three-goals-conflict">Why these three goals conflict</a></h3>
+<p>With <strong>isolation</strong> fixed as a non-negotiable baseline, the tradeoff falls between <strong>near-native performance</strong> and <strong>preserving Linux invariants across LTS releases</strong>:</p>
+<ul>
+<li><strong>Staying on Linux’s exported APIs preserves invariants, but hurts performance:</strong> Linux’s high-level virtual-memory APIs (VMA management under sleepable <code>mmap_lock</code>) preserve Linux’s sole ownership of kernel state and cross-LTS stability automatically, yet add a redundant virtual-memory policy layer beneath the guest kernel and force OSTD’s non-sleeping <code>CursorMut</code> through sleeping locks and host crossings.</li>
+<li><strong>Stepping below exported APIs recovers performance, but risks breaking Linux:</strong> Operating directly on shared page tables or physical memory avoids those redundant layers and sleeping locks, yet breaks Linux’s sole-owner assumption; other host subsystems continue acting on those structures as if Linux alone controlled them, putting host soundness and cross-LTS stability at risk.</li>
+</ul>
+<p>Any design that steps below Linux’s high-level interfaces to pursue near-native performance must therefore understand and uphold <strong>Linux’s internal shared-resource invariants</strong>.</p>
+<h3 id="why-linux-invariants-are-hard-to-know-and-maintain"><a class="header" href="#why-linux-invariants-are-hard-to-know-and-maintain">Why Linux invariants are hard to know and maintain</a></h3>
+<p>Breaking Linux’s sole-owner assumption exposes four orthogonal challenges around every shared resource:</p>
+<ul>
+<li><strong>Reachability:</strong> Linux has no central internal gatekeeper; unrelated subsystems across the kernel can reach shared page tables and physical frames independently of the kernelet’s call graph.</li>
+<li><strong>Implicitness:</strong> Hardware validity does not imply Linux software validity; undocumented conventions are layered onto hardware bits, frame metadata, and kernel accounting.</li>
+<li><strong>Concurrency:</strong> Synchronization goes far beyond ordinary locks, spanning lockless and NMI readers, cross-CPU TLB caching, RCU grace periods, asynchronous teardown, and atomic-context rules.</li>
+<li><strong>Drift:</strong> Linux offers no internal stability guarantee across <code>.config</code> options or LTS releases, so paths and internal assumptions shift silently without compile-time errors.</li>
+</ul>
+<h3 id="the-need-for-a-systematic-analysis-framework"><a class="header" href="#the-need-for-a-systematic-analysis-framework">The need for a systematic analysis framework</a></h3>
+<p>Because of these four challenges, ad-hoc source inspection and routine testing cannot ensure completeness or track cross-version drift. Preserving Linux invariants safely requires a <strong>systematic analysis framework</strong>: first understanding Linux’s memory subsystem as a coherent system (from kernel documentation and core source) to derive invariants from first principles, and then using whole-kernel static analysis as evidence that no hidden host paths or configuration branches are missed.</p>
+<h2 id="proposed-change"><a class="header" href="#proposed-change">Proposed change</a></h2>
+<p>This proposal focuses on <strong>user-space virtual memory management</strong>. Following Linux’s sole-owner premise, invariant risks arise only where Kernelet steps below Linux’s exported APIs to modify shared internal state. Two parts of Linux memory management stay outside that boundary and are set aside here:</p>
+<ul>
+<li><strong>Kernel high-half mappings:</strong> Linux owns and maintains the shared kernel high half (direct map, <code>vmalloc</code>, and <code>vmemmap</code>); Kernelet never modifies high-half page tables.</li>
+<li><strong>Physical memory management:</strong> Linux retains whole-machine physical memory allocation, reclaim, and compaction through its exported allocator; Kernelet touches only its own allocated frames and does not modify Linux’s physical-memory internals (discussed separately).</li>
+</ul>
+<p>With these two Linux-owned areas set aside, we examine how Linux organizes memory and trace the remaining paths around a process’s user address space.</p>
+<h3 id="1-how-linux-organizes-user-space-virtual-memory"><a class="header" href="#1-how-linux-organizes-user-space-virtual-memory">1. How Linux organizes user-space virtual memory</a></h3>
+<p>Throughout this section, <strong><code>Linux:</code></strong> boxes explain background concepts, while <strong><code>Linux Invariant</code></strong> boxes state structural rules that Linux relies on for correctness and that any Kernelet design must preserve.</p>
+<div class="background">
+<p><strong>Linux Invariant 1: Every user-mode task must own a valid <code>struct mm_struct</code> (<code>task-&gt;mm != NULL</code>, with <code>task-&gt;active_mm == task-&gt;mm</code>), and Linux must remain in charge of loading its <code>CR3</code> from <code>mm-&gt;pgd</code>.</strong> Linux uses <code>task-&gt;mm</code> as the sole software handle binding a user task to its hardware address space across the full lifecycle of <code>CR3</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/mm/active_mm.rst#L44"><code>active_mm.rst</code></a>):</p>
+<ul>
+<li><strong>Switch:</strong> In <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/sched/core.c#L5294"><code>context_switch()</code></a>, <code>!next-&gt;mm</code> marks a kernel thread (keeping the previous task’s <code>active_mm</code> in <code>CR3</code> without reloading it, known as lazy TLB); every runtime <code>CR3</code> switch converges on <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/tlb.c#L498"><code>switch_mm_irqs_off()</code></a> reading <code>mm-&gt;pgd</code>.</li>
+<li><strong>Coherence:</strong> Per-CPU <code>cpu_tlbstate</code>, PCID slots, PTI user-return root switching, and cross-CPU TLB shootdowns (<code>mm_cpumask(mm)</code>) all track hardware <code>CR3</code> through <code>mm_struct</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/tlb.c#L524"><code>tlb.c</code></a>).</li>
+<li><strong>Entry:</strong> User faults (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/fault.c#L1272"><code>do_user_addr_fault()</code></a>), NMI user checks (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/tlb.c#L1278"><code>nmi_uaccess_okay()</code></a>), and all user-VM syscalls or inspection paths locate the address space only through <code>task-&gt;mm</code>.</li>
+<li><strong>Teardown:</strong> <code>exit_mm()</code> and <code>mm_count</code> (including kernel threads borrowing the <code>mm</code> via lazy TLB) keep <code>mm-&gt;pgd</code> alive until no CPU’s <code>CR3</code> references it.</li>
+</ul>
+</div>
+
+<p><strong>Why Kernelet cannot write <code>CR3</code> directly outside <code>struct mm_struct</code> (Rejected):</strong> Managing <code>CR3</code> directly would bypass Linux’s virtual-memory layer, but breaks Linux Invariant 1 across scheduling, TLB/PCID/PTI tracking, fault entry, and teardown. Keeping that safe would require invasive host patches across LTS releases, so <strong>every user-mode carrier thread must use a Linux-managed <code>struct mm_struct</code></strong>.</p>
+<p>Given that every user carrier must use a <code>struct mm_struct</code>, notice that it pairs <strong>two core structures</strong>: a <strong>software VMA tree (<code>mm-&gt;mm_mt</code>)</strong> describing what virtual ranges <em>should</em> be mapped (permissions, backing store, and policies, guarded by sleepable VMA locks), and a <strong>hardware page table (<code>mm-&gt;pgd</code>)</strong> holding the <em>currently active</em> per-page translations walked by the CPU MMU (guarded by non-sleeping page-table spinlocks). Its relevant fields fall into four groups:</p>
+<p><em>Adapted from Linux v6.12 <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L790"><code>include/linux/mm_types.h</code></a>: <code>struct mm_struct</code>.</em></p>
+<pre><code class="language-c">struct mm_struct {
+	// 1. Software virtual-range view (VMA tree) and VMA locks
+	struct maple_tree mm_mt;                        // VMA tree indexing `[vm_start, vm_end)`
+	int map_count;                                  // Number of VMAs in `mm_mt`
+	unsigned long task_size;                        // Upper bound of user virtual address space
+	struct rw_semaphore mmap_lock;                  // Sleepable rwlock guarding reads/writes of `mm_mt`, `map_count`, and VMAs
+	int mm_lock_seq;                                // Sequence counter paired with `mmap_lock` for per-VMA read locks
+
+	// 2. Hardware page-table root, accounting, and page-table locks
+	pgd_t *pgd;                                     // Root page table loaded into `CR3` (allocated once, freed when `mm_count == 0`)
+	spinlock_t page_table_lock;                     // Guards upper table entries (`PGD`/`P4D`/`PUD`); PMD/PTE use split `ptdesc-&gt;ptl`
+	pgtable_t pmd_huge_pte;                         // THP deposit list under `page_table_lock` (`!CONFIG_SPLIT_PMD_PTLOCKS`; `check_mm()` asserts `NULL`)
+	seqcount_t write_protect_seq;                   // Serializes `fork()` PTE write-protection against lockless `gup_fast()` reads
+	atomic_long_t pgtables_bytes;                   // Atomic total bytes of page-table pages (`check_mm()` asserts `0` on free)
+	struct percpu_counter rss_stat[NR_MM_COUNTERS]; // Per-CPU resident page counters (`check_mm()` asserts `0` on free)
+
+	// 3. Hardware TLB context and lifecycle (atomics and bitops)
+	mm_context_t context;                           // Arch TLB/PCID state (immutable `ctx_id`, atomic `tlb_gen`)
+	atomic_t tlb_flush_pending;                     // Atomic indicator of an active batched TLB flush
+	atomic_t tlb_flush_batched;                     // Atomic reclaim-unmap batched TLB flush state (flushed under `ptdesc-&gt;ptl` before PTE reuse)
+	atomic_t mm_users;                              // Atomic active-user count (`0` triggers `exit_mmap()`)
+	atomic_t mm_count;                              // Atomic structural refcount incl. lazy TLB (`0` frees `pgd`)
+	struct work_struct async_put_work;              // Runs `exit_mmap()` / `mmdrop()` on a kernel worker thread when dropped via `mmput_async()`
+	unsigned long cpu_bitmap[];                     // Atomic `mm_cpumask(mm)` bitmask for cross-CPU TLB shootdowns
+
+	// 4. Cross-subsystem hooks and atomic state flags
+	unsigned long flags;                            // Atomic `MMF_*` bits (`MMF_UNSTABLE`, `MMF_OOM_SKIP`, `MMF_HAS_PINNED`, `MMF_VM_HUGEPAGE`)
+	struct task_struct __rcu *owner;                // RCU canonical task for `memcg` charging (mutated under `alloc_lock`)
+	struct mmu_notifier_subscriptions *notifier_subscriptions; // Secondary MMUs (attached under `mmap_lock` write lock)
+	struct iommu_mm_data *iommu_mm;                 // IOMMU shared-virtual-addressing binding
+	unsigned long numa_next_scan;                   // NUMA balancing VMA scan state
+	struct { struct list_head list; unsigned long bitmap; } lru_gen; // MGLRU scan hook (linked under `lru_gen` lock)
+};
+</code></pre>
+<p>Omitted fields cover process-loading metadata, VMA allocation hints and counters not checked by <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/fork.c#L818"><code>check_mm()</code></a>, and optional feature-specific state that introduces no extra user page-table invariants.</p>
+<p>The figure below shows how these two halves of <code>struct mm_struct</code> work together and how Linux paths reach them:</p>
+<p><img src="2026-11-28-linux-mm-invariants-mm-overview.png" alt="High-level view of struct mm_struct showing VMA (software view), mm-&gt;pgd (hardware page tables), their locks, and normal vs. VMA-bypassing access paths"></p>
+<p>Below we first explain the locks on both halves, then trace paths that go through VMAs (Layer 3) and paths that bypass VMAs (Layer 2).</p>
+<h4 id="locking-part-1-mm_struct-and-vma-locks-mm-mmap_lock-and-vma-vm_lock"><a class="header" href="#locking-part-1-mm_struct-and-vma-locks-mm-mmap_lock-and-vma-vm_lock">Locking Part 1: <code>mm_struct</code> and VMA locks (<code>mm-&gt;mmap_lock</code> and <code>vma-&gt;vm_lock</code>)</a></h4>
+<p>Linux protects a process’s VMA tree (<code>mm-&gt;mm_mt</code>) with <strong>two sleepable read-write locks</strong>: one <strong>process-wide <code>mm-&gt;mmap_lock</code></strong> and one <strong>per-VMA <code>vma-&gt;vm_lock</code></strong> (<a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L876"><code>mm_types.h</code></a>). Both must be sleepable because callers may wait on disk I/O or memory allocation. Adding a per-VMA lock keeps frequent page faults from stalling behind one process-wide lock.</p>
+<p><img src="2026-11-28-linux-mm-invariants-vma-locks.png" alt="Two-level VMA locking in struct mm_struct and how a writer editing VMA 1 interacts with concurrent readers and page faults"></p>
+<p>Every access to <code>mm-&gt;mm_mt</code> and its VMAs depends on two questions: <strong>shared read or exclusive access</strong>, and <strong>one VMA or the whole <code>mm</code></strong>:</p>
+<ul>
+<li><strong>Read one VMA:</strong> Take only that VMA’s <code>vma-&gt;vm_lock</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L6231"><code>lock_vma_under_rcu()</code></a>, e.g., page faults), falling back to <code>mmap_read_lock(mm)</code> if that VMA is being edited.</li>
+<li><strong>Read multiple VMAs or the whole <code>mm</code>:</strong> Take only <code>mmap_read_lock(mm)</code> (e.g., <code>/proc</code>; background memory reclaim uses non-blocking <code>mmap_read_trylock(mm)</code>).</li>
+<li><strong>Hold exclusive whole-<code>mm</code> access without changing VMAs:</strong> Take only <code>mmap_write_lock(mm)</code> to exclude other <code>mmap_lock</code> users (e.g., <code>ptdump</code> or attaching an <code>mmu_notifier</code>).</li>
+<li><strong>Change any VMA:</strong> Because single-VMA readers skip <code>mmap_lock</code> and whole-<code>mm</code> readers skip <code>vma-&gt;vm_lock</code>, a VMA writer (<code>mmap</code>, <code>munmap</code>, <code>mprotect</code>) must take <strong>both</strong> in order: <code>mmap_write_lock(mm)</code> first, then <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm.h#L750"><code>vma_start_write(vma)</code></a> on each VMA it changes (untouched VMAs can still handle page faults in parallel).</li>
+</ul>
+<h4 id="locking-part-2-page-table-locks-mm-page_table_lock-and-ptdesc-ptl"><a class="header" href="#locking-part-2-page-table-locks-mm-page_table_lock-and-ptdesc-ptl">Locking Part 2: Page-table locks (<code>mm-&gt;page_table_lock</code> and <code>ptdesc-&gt;ptl</code>)</a></h4>
+<p>Because the outer read locks from Part 1 allow multiple CPUs to access the same VMA at once, Linux uses <strong>inner non-sleeping spinlocks</strong> to protect updates to the page tables themselves (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/mm/split_page_table_lock.rst#L10"><code>split_page_table_lock.rst</code></a>).</p>
+<div class="background">
+<p><strong>Linux: <code>struct ptdesc</code> and page-table accounting.</strong> A 4 KiB PTE page holds <code>512 × 8</code> bytes of hardware PTEs, leaving zero room inside the page for a lock. Instead, Linux stores each table’s per-2 MiB split spinlock (<code>ptdesc-&gt;ptl</code>, enabled by default whenever <code>NR_CPUS &gt;= 4</code>) in that physical page’s companion 64-byte kernel descriptor (called <code>struct page</code> for data pages, and reinterpreted as <strong><code>struct ptdesc</code></strong> for page-table pages since Linux 6.6, <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L457"><code>mm_types.h</code></a>). A page-table page is therefore bound to Linux’s allocator across its whole lifetime:</p>
+<ul>
+<li><strong>On allocation (<code>pagetable_*_ctor()</code>):</strong> Linux tags the 64-byte <code>struct ptdesc</code> as a page table, initializes <code>ptdesc-&gt;ptl</code> (embedded directly inside those 64 bytes on standard builds, or dynamically <code>kmalloc</code>’d as a pointer under <code>ALLOC_SPLIT_PTLOCKS</code> on lock-debug builds, <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L478"><code>mm_types.h</code></a>), and adds <code>4096</code> to <code>mm-&gt;pgtables_bytes</code>.</li>
+<li><strong>On teardown (<code>free_pgtables()</code> / <code>pagetable_*_dtor()</code>):</strong> Linux runs the exact reverse: clears the page-table tag, <code>kfree</code>s <code>ptdesc-&gt;ptl</code> if dynamically allocated, subtracts <code>4096</code> from <code>mm-&gt;pgtables_bytes</code>, returns the 4 KiB page to Linux’s allocator, and asserts <code>mm-&gt;pgtables_bytes == 0</code> in <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/fork.c#L818"><code>check_mm()</code></a>.</li>
+<li><strong>Why externally allocated table pages break:</strong> If an ordinary 4 KiB page is inserted into <code>mm-&gt;pgd</code> without <code>pagetable_*_ctor()</code>, any Linux path that follows <code>*pmdp</code> to lock or free it treats the page’s ordinary <code>struct page</code> bytes as <code>ptdesc-&gt;ptl</code>, causing spinlock deadlocks or metadata corruption on standard builds, invalid-pointer crashes under <code>ALLOC_SPLIT_PTLOCKS</code>, and negative <code>check_mm()</code> counts or double-frees on exit.</li>
+</ul>
+</div>
+
+<p><img src="2026-11-28-linux-mm-invariants-page-table-locking.png" alt="Linux 6.12 page-table locks: which spinlock guards each page-table level, one-level-at-a-time updates, and why freeing page-table pages relies on outer locks plus TLB and RCU"></p>
+<p>Inside the outer sleepable lock, inner spinlocks are acquired one level at a time (never the reverse, because sleeping inside a spinlock is forbidden; <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/rmap.c#L21"><code>rmap.c</code></a>):</p>
+<ul>
+<li><strong>Inserting a new <code>P4D</code>, <code>PUD</code>, or <code>PMD</code> table:</strong> Allocate the zeroed page outside the lock, then lock <code>mm-&gt;page_table_lock</code>, write its address into the parent entry, and unlock.</li>
+<li><strong>Inserting a new <code>PTE</code> table or updating a 4 KiB mapping:</strong> Lock the PMD page’s <code>ptdesc-&gt;ptl</code> to set the parent PMD entry, or lock the PTE page’s own <code>ptdesc-&gt;ptl</code> to update a 4 KiB PTE (each PTE page covers 2 MiB and has its own spinlock, so updates to different 2 MiB ranges do not block each other).</li>
+<li><strong>Freeing page-table pages:</strong> <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L189"><code>free_pgd_range()</code></a> frees lower page-table pages <strong>without</strong> acquiring <code>mm-&gt;page_table_lock</code> or <code>ptdesc-&gt;ptl</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/pgtable-generic.c#L359"><code>pgtable-generic.c</code></a>); instead, it relies on the outer <code>mmap_lock</code>, a TLB flush across all CPUs, and an RCU grace period (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmu_gather.c#L268"><code>mmu_gather.c</code></a>).</li>
+</ul>
+<h4 id="accessing-ptes-through-vmas-layer-3"><a class="header" href="#accessing-ptes-through-vmas-layer-3">Accessing PTEs through VMAs (Layer 3)</a></h4>
+<p>Normal Linux paths reach a user PTE through <code>mm-&gt;mm_mt</code>: they look up the covering <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L667"><code>struct vm_area_struct</code></a>, check whether the address is valid and what kind of memory it maps, and only then descend into <code>mm-&gt;pgd</code>.</p>
+<p>Each <code>struct vm_area_struct</code> records the range boundaries, mapping flags, backing store, and callbacks (<a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm.h#L598"><code>struct vm_operations_struct</code></a>) that decide how Linux handles addresses in that range:</p>
+<p><em>Adapted from Linux v6.12 <a href="https://elixir.bootlin.com/linux/v6.12/source/include/linux/mm_types.h#L667"><code>include/linux/mm_types.h</code></a>: <code>struct vm_area_struct</code>.</em></p>
+<pre><code class="language-c">struct vm_area_struct {
+	unsigned long vm_start;                    // Inclusive start address in `mm-&gt;mm_mt`
+	unsigned long vm_end;                      // Exclusive end address in `mm-&gt;mm_mt`
+	struct mm_struct *vm_mm;                   // Owning `mm_struct`
+	pgprot_t vm_page_prot;                     // Default hardware page-table protection bits
+	const vm_flags_t vm_flags;                 // Mapping flags (`VM_PFNMAP`, `VM_IO`, `VM_DONTCOPY`, etc.)
+	struct file *vm_file;                      // Mapped file (`NULL` for anonymous memory)
+	const struct vm_operations_struct *vm_ops; // Page-fault and lifecycle callbacks (`open`, `close`, `fault`)
+};
+</code></pre>
+<p>The figure below traces all VMA-based access paths from their entry points through <code>mm-&gt;mm_mt</code> to <code>mm-&gt;pgd</code>:</p>
+<p><img src="2026-11-28-linux-mm-invariants-vma-paths.png" alt="How Linux accesses page tables through VMAs: entry points, VMA lookup, and which paths reach mm-&gt;pgd"></p>
+<div class="background">
+<p><strong>Linux: <code>VM_PFNMAP</code> and <code>_PAGE_SPECIAL</code>.</strong> When Linux maps memory for a process, two kinds of 4 KiB physical pages are involved: the <strong>data pages</strong> that hold actual data, and the <strong>page-table pages</strong> that hold the PTEs pointing to them.</p>
+<ul>
+<li><strong>Ordinary memory (such as <code>malloc()</code> memory or a mapped file):</strong> Linux owns the data pages and tracks each one with a <code>struct page</code> descriptor so it can reclaim, swap, migrate, or free them.</li>
+<li><strong>Externally managed memory (such as GPU memory, device registers, or externally managed RAM):</strong> Linux does not own those data pages and must never reclaim or free them. To mark that boundary, Linux sets <strong><code>VM_PFNMAP</code></strong> on the VMA and <strong><code>_PAGE_SPECIAL</code></strong> on each leaf PTE. When kernel paths check a PTE with <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L598"><code>vm_normal_page()</code></a>, those flags make it return <code>NULL</code>, telling Linux to leave the <strong>data pages</strong> untouched.</li>
+<li><strong>Page-table pages are still owned by Linux:</strong> <code>VM_PFNMAP</code> and <code>_PAGE_SPECIAL</code> exempt only the <strong>data pages</strong>, not the <strong>page-table pages</strong> underneath the VMA. As long as the VMA exists, Linux still walks those tables to read PTEs (outcome C above) and frees every lower page-table page when the process exits.</li>
+</ul>
+</div>
+
+<p>Tracing the three entry points shows what Linux still touches in <code>mm-&gt;pgd</code> under a <code>VM_PFNMAP</code> VMA compared with <code>0</code> VMAs:</p>
+<p><strong>1. Same task (<code>current-&gt;mm</code>).</strong> A task accesses its own address space through <code>current-&gt;mm</code> in two main ways:</p>
+<ul>
+<li><strong>VM syscalls (<code>mmap</code>, <code>munmap</code>, <code>mprotect</code>) and user page faults (<code>#PF</code>):</strong> All of them look up the target address in <code>mm-&gt;mm_mt</code> first. With <code>0</code> VMAs, a user page fault stops at VMA lookup and delivers <code>SIGSEGV</code> without touching <code>mm-&gt;pgd</code>; with a VMA present, a fault allocates any missing upper page-table pages and calls <code>vma-&gt;vm_ops-&gt;fault</code>.</li>
+<li><strong>Process exit (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmap.c#L1896"><code>exit_mmap()</code></a>):</strong> Even if no VM syscalls or host page faults ever run, dropping the last <code>mm_users</code> reference always enters <code>exit_mmap()</code>, which branches on whether <code>mm-&gt;mm_mt</code> has any VMA:
+<ul>
+<li><strong>With a VMA (including <code>VM_PFNMAP</code>):</strong> Linux skips only the mapped data frames; it still clears leaf PTEs, tears down all lower page-table pages via <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L364"><code>free_pgtables()</code></a>, flushes TLBs across all CPUs, waits for RCU, and frees every lower page-table page before <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/fork.c#L834"><code>check_mm()</code></a> verifies zero remaining accounting. Every PTE and lower page-table page under a VMA must therefore follow Linux’s format and accounting.</li>
+<li><strong>With <code>0</code> VMAs:</strong> Seeing no VMA, <code>exit_mmap()</code> skips all user page-table cleanup and frees only the root PGD page (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmap.c#L1911"><code>mmap.c</code></a>). Any user page tables populated without a VMA must therefore be cleared and freed explicitly (with TLB flushes across all CPUs and an RCU grace period) before the <code>mm_struct</code> is freed.</li>
+</ul>
+</li>
+</ul>
+<p><img src="2026-11-28-linux-mm-invariants-exit-mmap.png" alt="Path 1 (same task): how exit_mmap() tears down user page tables with a VMA vs. 0 VMAs"></p>
+<p><strong>2. Another task (<code>task_struct -&gt; mm</code>).</strong> Other processes and kernel threads can look up a live task’s <code>mm_struct</code> and inspect <code>mm-&gt;mm_mt</code>. How far they go depends on what covers the target address:</p>
+<ul>
+<li><strong>With <code>0</code> VMAs:</strong> Every cross-task caller stops at VMA lookup and never enters <code>mm-&gt;pgd</code>.</li>
+<li><strong>With a <code>VM_PFNMAP</code> VMA:</strong> All cross-task PTE writers (such as OOM reclaim <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/oom_kill.c#L525"><code>oom_kill.c</code></a> and page migration) stop at the VMA check, leaving <code>0</code> external writers. Read-only stats paths (<code>/proc/&lt;pid&gt;/{smaps,numa_maps}</code> and <code>move_pages()</code> queries) still walk <code>mm-&gt;pgd</code> to read leaf PTEs, while paths such as <code>cpuset</code> and <code>/proc/&lt;pid&gt;/clear_refs</code> stop at the VMA layer.</li>
+<li><strong>With ordinary VMAs:</strong> External callers can both modify VMAs and rewrite leaf PTEs.</li>
+</ul>
+<p><img src="2026-11-28-linux-mm-invariants-cross-task.png" alt="Path 2 (another task): how cross-task callers reach mm-&gt;pgd under 0 VMAs, VM_PFNMAP, and ordinary VMAs"></p>
+<p><strong>3. Background scanners and reverse mapping.</strong> Unlike Paths 1 and 2, these kernel threads do not start from a specific task’s syscall or PID:</p>
+<ul>
+<li><strong>Background scanners</strong> (for example, reclaiming cold pages, compacting fragmented RAM, or merging 4 KiB pages into 2 MiB huge pages) walk internal lists of <code>mm_struct</code>s that have ordinary user mappings, inspect their VMAs, and update PTEs.</li>
+<li><strong>Reverse mapping</strong> starts from a physical data page instead of a virtual address: when Linux needs to reclaim a physical page or truncate a mapped file, it follows links from that page’s <code>struct page</code> back to every VMA and PTE mapping it so Linux can unmap it.</li>
+<li><strong>Effect of <code>VM_PFNMAP</code> and <code>0</code> VMAs:</strong> Because both mechanisms operate only on ordinary Linux-managed data pages (<code>struct page</code>), they skip both <code>0</code> VMAs and <code>VM_PFNMAP</code> VMAs.</li>
+</ul>
+<div class="background">
+<p><strong>Linux Invariant 2: Every persistent user-space page-table mapping under <code>mm-&gt;pgd</code> must belong to a live VMA in <code>mm-&gt;mm_mt</code>.</strong> Linux treats <code>mm-&gt;mm_mt</code> as the single source of truth for a process’s user-space virtual memory layout, and relies on it in three ways:</p>
+<ul>
+<li><strong>Address allocation, copying, and teardown (Path 1):</strong> Linux checks <code>mm-&gt;mm_mt</code> to know which user-space virtual addresses are in use, which mappings to copy on <code>fork()</code>, and which page tables to clear and free in <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmap.c#L1911"><code>exit_mmap()</code></a> before <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/fork.c#L834"><code>check_mm()</code></a> verifies that <code>mm-&gt;pgtables_bytes</code> is zero. An empty VMA tree tells Linux that the entire user address space is free and has no user page tables to clean up.</li>
+<li><strong>Memory types and page faults (Path 1):</strong> Linux uses the covering VMA’s flags and callbacks (<code>VM_PFNMAP</code>, <code>vm_ops</code>) to tell normal Linux pages apart from externally managed frames (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L598"><code>vm_normal_page()</code></a>) and to handle user page faults. Any user fault outside a VMA raises <code>SIGSEGV</code>.</li>
+<li><strong>Cross-task access and background scans (Paths 2 and 3):</strong> Other tasks, background scanners, and reverse mapping all inspect <code>mm-&gt;mm_mt</code> under <code>mmap_lock</code> or <code>vma-&gt;vm_lock</code> before deciding whether to skip or walk <code>mm-&gt;pgd</code>. Linux allows user PTEs without a covering VMA only during the brief teardown step inside <code>munmap()</code> while <code>mmap_lock</code> is held, never as a permanent state.</li>
+</ul>
+<p>Keeping a covering VMA stays inside Linux’s normal contract (so Linux still reads and frees the page tables beneath it). Keeping persistent user page tables with <code>0</code> VMAs stops all VMA-based paths in Paths 2 and 3, but breaks the Path 1 assumptions above, so it requires an explicit in-tree exception to keep <code>mm-&gt;mm_mt</code> empty, handle user faults, and tear down page tables on exit. Even then, Linux still has paths that read <code>mm-&gt;pgd</code> directly without checking VMAs, covered next.</p>
+</div>
+
+<h4 id="accessing-ptes-directly-layer-2"><a class="header" href="#accessing-ptes-directly-layer-2">Accessing PTEs directly (Layer 2)</a></h4>
+<p>In an operating system, a process’s address space has two layers: <strong>virtual-memory metadata</strong> (protected by sleepable locks) and the <strong>hardware page table (<code>mm-&gt;pgd</code>)</strong> that the CPU MMU (and, when enabled, a device IOMMU sharing the address space) walks directly without locks. Beyond hardware translation itself, three read-only Linux paths must walk <code>mm-&gt;pgd</code> directly rather than going through VMAs: reading an active mapping needs only the hardware PTE, whereas creating, changing, or removing a mapping must update virtual-memory metadata, permissions, and accounting. Because none of these direct readers hold page-table spinlocks, each one imposes concrete requirements on every page-table writer.</p>
+<p><strong>1. Interrupts, exceptions, and crash dumps (no blocking, no spinlocks).</strong></p>
+<p>A kernel does not always run in normal process context. A non-maskable interrupt (NMI) or low-level hardware exception can preempt a CPU while it already holds address-space or page-table locks, and a crash handler runs after kernel lock state can no longer be trusted. Taking a sleepable lock or spinlock there risks deadlock or another crash, so inspecting an active mapping must walk <code>mm-&gt;pgd</code> without locks.</p>
+<div class="background">
+<p><strong>Linux: <code>perf</code> page-size sampling in NMI context.</strong> When diagnosing TLB misses in a large-memory program (such as a database), developers can run <code>perf record --data-page-size</code> to see whether hot virtual addresses are mapped with 4 KiB pages or 2 MiB / 1 GiB huge pages. Linux configures a CPU hardware counter to interrupt execution periodically via a <strong>non-maskable interrupt (NMI)</strong>, which can preempt even IRQ-disabled kernel code so profiling has no blind spots. Because the hardware reports only the accessed virtual address and not its page size, the NMI handler must walk <code>current-&gt;mm-&gt;pgd</code> on the spot to see which page-table level holds the leaf mapping.</p>
+</div>
+
+<p><em>Case study: <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/events/core.c#L7700"><code>perf_get_pgtable_size()</code></a>.</em> On each hardware-counter NMI, <code>perf</code> invokes <code>perf_get_page_size(addr)</code>, which skips VMAs completely and walks <code>current-&gt;mm-&gt;pgd</code> directly from top to bottom. The figure below shows the four steps of that NMI walk alongside the three safeguards a concurrent page-table writer must maintain:</p>
+<p><img src="2026-11-28-linux-mm-invariants-nmi-perf.png" alt="Case study: NMI perf_get_pgtable_size() lockless walk on CPU B and the three concurrent safeguards required from a page-table writer on CPU A"></p>
+<p><em>Adapted from Linux v6.12 <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/events/core.c#L7700"><code>kernel/events/core.c</code></a>: <code>perf_get_page_size()</code> and <code>perf_get_pgtable_size()</code>.</em></p>
+<pre><code class="language-c">static u64 perf_get_page_size(unsigned long addr)
+{
+	local_irq_save(flags);
+	mm = current-&gt;mm ? current-&gt;mm : &amp;init_mm; // Never looks up a VMA in `mm-&gt;mm_mt`
+	size = perf_get_pgtable_size(mm, addr);
+	local_irq_restore(flags);
+	return size;
+}
+
+static u64 perf_get_pgtable_size(struct mm_struct *mm, unsigned long addr)
+{
+	u64 size = 0;
+
+	// Walks `pgd -&gt; p4d -&gt; pud -&gt; pmd` with plain lockless reads (`READ_ONCE()`).
+	// Returns early if any level is empty or maps a huge page (1 GiB / 2 MiB).
+	pgdp = pgd_offset(mm, addr);
+	pgd = READ_ONCE(*pgdp);
+	// ... same lockless step for `p4d` and `pud` ...
+	pmdp = pmd_offset_lockless(pudp, pud, addr);
+
+again:
+	pmd = pmdp_get_lockless(pmdp);
+	if (!pmd_present(pmd))
+		return 0;
+	if (pmd_leaf(pmd))
+		return pmd_leaf_size(pmd);
+
+	// Passes the address of the local variable `pmd` (not `*pmdp` in memory).
+	// Inside, `pte_offset_map()` enters an RCU read section and checks `pmd_bad()`.
+	ptep = pte_offset_map(&amp;pmd, addr);
+	if (!ptep)
+		goto again;
+
+	// Reads the leaf PTE to get the page size; never checks `_PAGE_SPECIAL`.
+	pte = ptep_get_lockless(ptep);
+	if (pte_present(pte))
+		size = __pte_leaf_size(pmd, pte);
+	pte_unmap(ptep);
+	return size;
+}
+</code></pre>
+<p><strong>Concurrent page-table edits during an NMI walk.</strong> In any multi-threaded process, two threads share <code>mm-&gt;pgd</code> on different CPUs: Thread 1 on CPU A may modify the page table while Thread 2 on CPU B is interrupted by a <code>perf</code> NMI walking it. On a pointer tree like <code>mm-&gt;pgd</code>, any write falls into one of three exhaustive operations, each guarded by one rule:</p>
+<ol>
+<li><strong>Updating a single entry (leaf PTE or parent entry):</strong>
+<ul>
+<li><em>Problem:</em> If the writer updates the 64-bit entry non-atomically, or if the compiler loads <code>*pmdp</code> twice on the reader side while <code>munmap()</code> clears it to <code>0</code> or <code>khugepaged</code> turns it into a 2 MiB huge page, the NMI can pass a check on the old value and then dereference the new value (<code>0</code> or user data) as a page table (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/kvm/mmu/mmu.c#L3107"><code>mmu.c</code></a>).</li>
+<li><em>Fix:</em> Use one atomic 64-bit store on the writer side and one <code>READ_ONCE()</code> load per level on the reader side.</li>
+</ul>
+</li>
+<li><strong>Inserting a new lower page-table page (page fault or huge-page split):</strong>
+<ul>
+<li><em>Problem:</em> A newly allocated 4 KiB page may still contain old bytes. If the new parent entry becomes visible before the page is zeroed, the NMI follows the pointer into garbage bytes and crashes.</li>
+<li><em>Fix:</em> Zero the new page first, run <code>smp_wmb()</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L439"><code>pmd_install()</code></a>) so zeroing cannot be reordered after publication, and only then write the page’s address into the parent entry.</li>
+</ul>
+</li>
+<li><strong>Freeing an old lower page-table page (<code>munmap()</code> or huge-page collapse):</strong>
+<ul>
+<li><em>Problem:</em> An NMI that just read the parent entry already holds the address of the old table page <code>P</code>. If <code>P</code> is freed immediately and reused for ordinary user data, the NMI parses those data bytes as page-table entries and crashes.</li>
+<li><em>Fix:</em> Clear the parent entry, flush TLBs across all CPUs using or borrowing that <code>mm</code>, and wait for an <strong>RCU grace period</strong> (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/NMI-RCU.rst#L94"><code>NMI-RCU.rst</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmu_gather.c#L232"><code>mmu_gather.c</code></a>) before freeing or reusing <code>P</code>.</li>
+</ul>
+</li>
+</ol>
+<p>The first two operations are solved purely by <strong>atomic 64-bit accesses and compiler/memory barriers</strong>, while only the third (<strong>freeing intermediate page-table pages</strong>) requires runtime <strong>TLB + RCU</strong> synchronization.</p>
+<div class="background">
+<p><strong>Linux: Read-Copy-Update (RCU).</strong> Many kernel structures are read constantly across many CPUs and updated rarely, such as routing tables and directory caches (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L27"><code>whatisRCU.rst</code></a>). A traditional read-write lock adds reader-side lock overhead and can deadlock inside an NMI. RCU avoids reader-side blocking locks by running a <strong>four-step protocol</strong> that splits every update into <strong>removal</strong> first and <strong>reclamation</strong> later (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L76"><code>whatisRCU.rst</code></a>):</p>
+<ol>
+<li><strong>Step 1: Readers read without blocking.</strong> A reader loads the shared pointer and reads the object it points to, promising not to sleep until it finishes. <em>In Linux:</em> normal preemptible readers wrap this section in <code>rcu_read_lock()</code> / <code>rcu_read_unlock()</code> and load the pointer with <code>rcu_dereference()</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L165"><code>whatisRCU.rst</code></a>).</li>
+<li><strong>Step 2: Writer swaps the pointer first, leaving <code>old</code> intact (Removal).</strong> Instead of overwriting or freeing <code>old</code> (<code>0x1000</code>) in place, the writer prepares any replacement <code>new</code> (<code>0x2000</code>) in fresh memory and atomically swaps the shared pointer to <code>new</code> (or <code>NULL</code> to delete) at time <code>t = T</code>. Every reader arriving after <code>T</code> sees only <code>new</code> (or <code>NULL</code>), while older readers that loaded <code>0x1000</code> before <code>T</code> keep reading <code>old</code> safely. <em>In Linux:</em> writers publish the swap with <code>rcu_assign_pointer()</code> (or an atomic entry write for hardware page tables).</li>
+<li><strong>Step 3: Wait for every CPU to pass a quiescent state (RCU grace period).</strong> Because readers that started before <code>T</code> cannot sleep, once a CPU switches tasks, enters idle, or returns to user mode (called a <strong>quiescent state</strong>), every older reader on that CPU must have exited (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L762"><code>whatisRCU.rst</code></a>). Linux tracks this with <strong>one global per-CPU bitmap</strong> shared across all RCU pointers, one round at a time:
+<ul>
+<li>At the start of Round <code>N</code>, every online CPU’s bit is <code>1</code> (<code>[1, 1, 1, 1]</code>). Each CPU clears its bit to <code>0</code> once it passes a quiescent state (or RCU clears it directly if that CPU is already idle or in user mode).</li>
+<li>Removals that happen after Round <code>N</code> has already started wait for the next round (<code>Round N + 1</code>), because some CPUs may have already cleared their Round <code>N</code> bit before reading the newly detached object (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L223"><code>whatisRCU.rst</code></a>).</li>
+<li><em>In Linux:</em> a writer calls <code>synchronize_rcu()</code> to sleep until its round finishes, or <code>call_rcu()</code> to append <code>old</code> (via an embedded <code>struct rcu_head</code>) to the local CPU’s callback list for that round without sleeping (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L199"><code>whatisRCU.rst</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/whatisRCU.rst#L536"><code>whatisRCU.rst</code></a>).</li>
+</ul>
+</li>
+<li><strong>Step 4: Free all Round <code>N</code> objects safely (Reclamation).</strong> Once the global bitmap reaches <code>[0, 0, 0, 0]</code>, the grace period ends and zero readers can still hold any object detached before Round <code>N</code>. <em>In Linux:</em> RCU wakes writers sleeping in <code>synchronize_rcu()</code> to run <code>kfree(old)</code> and executes each CPU’s queued Round <code>N</code> callbacks to free the batch together. If Round <code>N + 1</code> has pending objects, RCU resets the bitmap to <code>[1, 1, 1, 1]</code> and starts Round <code>N + 1</code>.</li>
+</ol>
+<pre><code class="language-c">// Step 1 (Reader): no blocking lock; cannot sleep inside this section
+rcu_read_lock();
+p = rcu_dereference(global_ptr);         // Loads 0x1000 (old) or 0x2000 (new)
+val = p-&gt;timeout;
+rcu_read_unlock();
+
+// Steps 2-4 (Writer): swap first -&gt; wait for Round N -&gt; free old
+new_obj = kmalloc(...);                  // Copy: build replacement at 0x2000
+new_obj-&gt;timeout = 10;
+old_obj = global_ptr;
+rcu_assign_pointer(global_ptr, new_obj); // Step 2 (t = T): atomic swap (or NULL)
+synchronize_rcu();                       // Step 3: wait until global bitmap is [0,0,0,0]
+kfree(old_obj);                          // Step 4: safe to free 0x1000 (or via call_rcu())
+</code></pre>
+</div>
+
+<p><img src="2026-11-28-linux-mm-invariants-rcu-bitmap.png" alt="Linux RCU four-step protocol: memory snapshots before, during, and after the atomic swap alongside the timeline and shared global Round N CPU bitmap"></p>
+<div class="background">
+<p><strong>Linux: RCU-managed page-table freeing.</strong> Every detached 4 KiB lower page-table page (<code>PTE</code>, <code>PMD</code>, <code>PUD</code>, or <code>P4D</code> page) must be freed through Linux’s global RCU grace period:</p>
+<ul>
+<li><strong>Why RCU is required:</strong> Hardware page tables are walked concurrently by lockless readers in contexts that cannot take sleepable locks or spinlocks (such as NMIs and IRQ-disabled lookups).</li>
+<li><strong>Why RCU covers them automatically:</strong> A CPU clears its bit in the global bitmap only when it passes a quiescent state (context switch, idle, user mode, or <code>cond_resched()</code>). While a CPU has interrupts disabled, preemption disabled, or is running an NMI, it cannot pass any quiescent state, so its bit stays <code>1</code> until it exits that section and reaches a quiescent state (for example, returning to user mode or switching tasks). On preemptible kernels, any explicit <code>rcu_read_lock()</code> thread preempted mid-read is tracked separately until <code>rcu_read_unlock()</code>, so one unified RCU grace period waits for all four reader types at once (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/RCU/NMI-RCU.rst#L94"><code>NMI-RCU.rst</code></a>).</li>
+<li><strong>Why freeing requires both TLB flush and RCU (hardware vs. software):</strong> Clearing an 8-byte leaf PTE needs only a TLB flush (batched once per range before freeing the data pages) and no RCU wait. Freeing any detached 4 KiB lower page-table page (<code>PTE</code>, <code>PMD</code>, <code>PUD</code>, or <code>P4D</code> page) must clear its parent entry and then complete <strong>both</strong> steps before freeing or reusing the page (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmu_gather.c#L232"><code>mmu_gather.c</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmu_gather.c#L306"><code>mmu_gather.c</code></a>):
+<ul>
+<li><strong>Flush TLBs (for hardware MMUs):</strong> <code>x86_64</code> CPUs cache intermediate page-table addresses in hardware paging-structure caches; flushing TLBs across all CPUs using or borrowing that <code>mm</code> ensures no hardware MMU walks into a freed table page.</li>
+<li><strong>Wait for one RCU grace period (for software walkers):</strong> Software walkers such as <code>perf</code> NMIs read page-table memory directly without using the TLB. Even though bare-metal TLB shootdown IPIs happen to wait for an in-flight NMI to exit, virtualized TLB flushes (<code>CONFIG_PARAVIRT</code>) can skip hardware IPIs, so RCU is what guarantees every software walker has exited.</li>
+</ul>
+</li>
+</ul>
+</div>
+
+<p><strong>Beyond hardware rules: Linux’s page-table format is a private, evolving in-tree contract.</strong> Even if a page table strictly obeys the <code>x86_64</code> hardware manual, Linux’s own readers assume every entry and table page was created by Linux’s unified writers (<code>*_alloc()</code>, <code>*_populate()</code>, <code>set_pte_at()</code>), whose exact bit masks, metadata, and reclamation rules change across kernel versions and configurations:</p>
+<ul>
+<li><strong>Non-leaf flags (<code>_PAGE_DIRTY</code>):</strong> <code>x86_64</code> hardware lets a non-leaf PMD omit <code>_PAGE_DIRTY</code>, but Linux’s <code>*_populate()</code> always sets it (<code>_PAGE_TABLE</code>, <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/include/asm/pgtable_types.h#L221"><code>pgtable_types.h</code></a>) and <code>pmd_bad()</code> rejects entries without it (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/include/asm/pgtable.h#L1099"><code>pgtable.h</code></a>); since Linux 6.5, omitting it traps <code>perf_get_pgtable_size()</code> in an infinite <code>goto again;</code> loop (<a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/events/core.c#L7736"><code>core.c</code></a>).</li>
+<li><strong>Leaf software bits (<code>_PAGE_SPECIAL</code>):</strong> <code>x86_64</code> hardware ignores software-reserved PTE bits, while Linux uses them for internal state such as <code>_PAGE_SPECIAL</code>, <code>_PAGE_SOFT_DIRTY</code>, and <code>_PAGE_UFFD_WP</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/include/asm/pgtable_types.h#L32"><code>pgtable_types.h</code></a>); omitting <code>_PAGE_SPECIAL</code> on external pages breaks <code>gup_fast()</code> (Part 2).</li>
+<li><strong>Security-feature bits (PTI and <code>_PAGE_ENC</code>):</strong> Under Page Table Isolation (<code>PTI</code>), <code>mm-&gt;pgd</code> is an 8 KiB twin root whose top-level user entries must be mirrored across both roots with <code>_PAGE_NX</code> on the kernel copy (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/pti.c#L124"><code>pti.c</code></a>); under memory encryption (AMD SEV / Intel TDX), entries must also carry the runtime <code>_PAGE_ENC</code> mask (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/include/asm/pgtable_types.h#L177"><code>pgtable_types.h</code></a>).</li>
+<li><strong>Table metadata and reclamation (<code>ptdesc</code> and RCU):</strong> Linux pairs each allocated table page with initialized <code>struct ptdesc</code> metadata, split locks, and <code>mm-&gt;pgtables_bytes</code> accounting (<a href="https://elixir.bootlin.com/linux/v6.12/source/include/asm-generic/pgalloc.h#L73"><code>pgalloc.h</code></a>), and even its freeing policy shifts across releases (from <code>CONFIG_PARAVIRT</code>-only RCU freeing on <code>x86_64</code> in 6.12 to unconditional RCU freeing in 6.14).</li>
+</ul>
+<p>Crash log dumps (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/fault.c#L352"><code>dump_pagetable()</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/fault.c#L522"><code>show_fault_oops()</code></a>) and AMD SEV confidential-VM handlers (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/coco/sev/core.c#L526"><code>vc_slow_virt_to_phys()</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/virt/svm/sev.c#L375"><code>snp_dump_hva_rmpentry()</code></a>) read <code>CR3</code> and walk <code>mm-&gt;pgd</code> with the same lockless pattern.</p>
+<p><strong>2. High-frequency hot-path address translation (IRQ-off + RCU, no VMA or page-table locks).</strong></p>
+<p>Unlike Part 1 (where NMIs <em>cannot</em> acquire locks), hot kernel paths skip VMA and page-table locks for <em>scalability</em>: looking up the physical page behind an already-mapped user address on every I/O or lock operation would serialize cores behind <code>mmap_lock</code>. Instead, Linux disables local interrupts (<code>local_irq_save()</code>), walks <code>mm-&gt;pgd</code> directly, and falls back to the VMA path only on a miss or special entry.</p>
+<div class="background">
+<p><strong>Linux: <code>gup_fast()</code> for Direct I/O, <code>io_uring</code>, and <code>futex</code>.</strong> Two common operations must translate a user virtual address <code>buf</code> straight to its physical <code>struct page</code>:</p>
+<ul>
+<li><strong>Direct I/O (<code>O_DIRECT</code>) and <code>io_uring</code>:</strong> Storage DMA writes directly to physical memory, so the kernel must look up <code>buf</code>’s physical <code>struct page</code> and increment its reference count (“pin” it) so Linux cannot swap or reclaim that page during DMA.</li>
+<li><strong><code>futex</code> (user-space locks):</strong> Shared locks can be mapped at different virtual addresses in different processes, so the kernel resolves the lock’s user address to its underlying physical page to identify it uniquely.</li>
+</ul>
+<p><code>gup_fast()</code> (the lockless fast path of <code>get_user_pages()</code>) serves these lookups without <code>mmap_lock</code> or page-table spinlocks, falling back to the slow VMA path only when a page is unmapped or marked special.</p>
+</div>
+
+<p><em>Adapted from Linux v6.12 <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/gup.c#L3342"><code>mm/gup.c</code></a> and <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/gup.c#L2887"><code>mm/gup.c</code></a>: <code>gup_fast()</code> and <code>gup_fast_pte_range()</code>.</em></p>
+<pre><code class="language-c">static unsigned long gup_fast(unsigned long start, unsigned long end,
+		unsigned int gup_flags, struct page **pages)
+{
+	local_irq_save(flags);  // Implicit RCU read section + blocks TLB IPIs
+	gup_fast_pgd_range(start, end, gup_flags, pages, &amp;nr_pinned);
+	local_irq_restore(flags);
+	return nr_pinned;
+}
+
+static int gup_fast_pte_range(pmd_t pmd, pmd_t *pmdp, unsigned long addr, ...)
+{
+	ptep = pte_offset_map(&amp;pmd, addr);
+	pte = ptep_get_lockless(ptep);           // Single atomic read (`READ_ONCE()`)
+	if (pte_special(pte))                    // Sole gatekeeper before touching `struct page`
+		goto pte_unmap;                      // Stops immediately and falls back to VMA path
+
+	folio = try_grab_folio_fast(pte_page(pte), 1, flags); // Increments `struct folio` refcount
+	if (pmd_val(pmd) != pmd_val(*pmdp) || pte_val(pte) != pte_val(ptep_get(ptep))) {
+		gup_put_folio(folio, 1, flags);      // Undo and fall back if PTE changed concurrently
+		goto pte_unmap;
+	}
+	...
+}
+</code></pre>
+<p>As another example of the same pattern, KVM’s <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/kvm/mmu/mmu.c#L3105"><code>host_pfn_mapping_level()</code></a> calls <code>local_irq_save()</code> and walks <code>kvm-&gt;mm-&gt;pgd</code> with <code>READ_ONCE()</code> during guest page faults to check whether the host maps a VM’s backing memory as 4 KiB, 2 MiB, or 1 GiB (only triggered if a process runs a KVM virtual machine).</p>
+<p><strong>What Part 2 adds beyond Part 1:</strong></p>
+<ol>
+<li><strong>Mark externally managed leaf PTEs with <code>_PAGE_SPECIAL</code>:</strong> Unlike <code>perf_get_pgtable_size()</code> in Part 1 (which only reads the page size and ignores <code>_PAGE_SPECIAL</code>), <code>gup_fast()</code> attempts to increment a <code>struct page</code> / <code>struct folio</code> reference count on every ordinary leaf PTE <em>before</em> consulting any VMA (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/gup.c#L2925"><code>gup.c</code></a>).
+<ul>
+<li><em>Problem:</em> Ordinary Linux memory (<code>malloc()</code>, mapped files) leaves <code>_PAGE_SPECIAL</code> clear so <code>gup_fast()</code> can pin it at full speed. If externally managed data pages (device MMIO, GPU RAM, or Kernelet-owned guest frames) also omit <code>_PAGE_SPECIAL</code>, any <code>gup_fast()</code> lookup on that address will treat them as Linux-managed <code>struct page</code>s and corrupt reference counts or crash.</li>
+<li><em>Fix:</em> Always write externally managed leaf PTEs atomically with <strong><code>_PAGE_SPECIAL</code></strong> set (<code>pte_mkspecial()</code>), so <code>gup_fast()</code> stops immediately and falls back to the VMA path (cleanly returning <code>-EFAULT</code> under both <code>0</code> VMAs and <code>VM_PFNMAP</code>, <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/gup.c#L3418"><code>gup.c</code></a>).</li>
+</ul>
+</li>
+<li><strong>Same page-table concurrency and format rules as Part 1:</strong> Because <code>local_irq_save()</code> places the CPU in an implicit RCU read section, <code>gup_fast()</code> and KVM rely on the exact same page-table safeguards from Part 1 (atomic 64-bit entry writes, zero + <code>smp_wmb()</code> on new table pages, TLB flush + RCU grace period on freed lower table pages, and valid Linux non-leaf flags such as <code>_PAGE_DIRTY</code>).</li>
+</ol>
+<p><strong>3. Raw hardware page-table inspection (<code>mmap_write_lock</code>, no page-table spinlocks).</strong></p>
+<p>Debugging and security-audit tools sometimes need to dump what the CPU MMU can <em>actually</em> translate in <code>mm-&gt;pgd</code>, without filtering through upper-level VMA metadata (otherwise mismatches between VMAs and hardware entries would go unseen). On Linux, reading <code>/sys/kernel/debug/page_tables/current_kernel</code> or <code>current_user</code> invokes <strong><code>ptdump</code></strong> (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/debug_pagetables.c#L54"><code>debug_pagetables.c</code></a>), which walks <code>current-&gt;mm-&gt;pgd</code> directly via <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/pagewalk.c#L518"><code>walk_page_range_novma()</code></a> while formatting output into a <code>seq_file</code> buffer.</p>
+<p><em>Adapted from Linux v6.12 <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/ptdump.c#L152"><code>mm/ptdump.c</code></a>: <code>ptdump_walk_pgd()</code>.</em></p>
+<pre><code class="language-c">void ptdump_walk_pgd(struct ptdump_state *st, struct mm_struct *mm, pgd_t *pgd)
+{
+	mmap_write_lock(mm); // Sleepable lock: `seq_file` output may sleep, so spinlocks/RCU cannot wrap the walk
+	while (range-&gt;start != range-&gt;end) {
+		walk_page_range_novma(mm, range-&gt;start, range-&gt;end, &amp;ptdump_ops, pgd, st);
+		range++;
+	}
+	mmap_write_unlock(mm);
+}
+</code></pre>
+<p><strong>What Part 3 adds beyond Parts 1 and 2:</strong></p>
+<ol>
+<li><strong>Hold <code>mmap_lock</code> before freeing lower page-table pages while the address space is live (<code>mm_users &gt; 0</code>):</strong>
+<ul>
+<li><em>Problem:</em> Because <code>ptdump</code> may sleep while formatting text output, it cannot disable interrupts, hold page-table spinlocks, or rely on RCU across the walk (sleeping triggers a context switch, letting an RCU grace period finish while <code>ptdump</code> is still mid-walk). Instead, <code>ptdump</code> takes <strong><code>mmap_write_lock(mm)</code></strong> (a read lock is insufficient because <code>munmap()</code> downgrades to <code>mmap_read_lock(mm)</code> before running <code>free_pgtables()</code>, <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/pagewalk.c#L520"><code>pagewalk.c</code></a>). If another thread freed a detached 4 KiB lower page-table page using only RCU without holding <code>mmap_lock</code>, <code>ptdump</code> could wake up holding a freed table pointer.</li>
+<li><em>Fix:</em> Any path that <strong>frees</strong> a 4 KiB lower page-table page while the address space is still live (<code>mm_users &gt; 0</code>) must hold <code>mmap_lock</code> (read or write) so it is mutually exclusive with <code>ptdump</code>’s <code>mmap_write_lock(mm)</code>. By contrast, <strong>inserting new lower table pages</strong> or <strong>updating/clearing 8-byte leaf PTEs</strong> never frees a table page <code>ptdump</code> is walking, so those operations remain safe without <code>mmap_lock</code> (and once <code>mm_users</code> drops to <code>0</code> at <code>exit_mmap()</code>, no <code>ptdump</code> can open the <code>mm</code>).</li>
+</ul>
+</li>
+<li><strong>Same format rules as Part 1:</strong> <code>walk_page_range_novma()</code> runs Linux’s <code>*_bad()</code> checks on non-leaf entries (clearing entries it considers corrupted), and under <code>x86_64</code> PTI, <code>debugfs</code> can dump both <code>current_kernel</code> and <code>current_user</code>, requiring mirrored 8 KiB twin-root PGD entries (<a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/arch/x86/pti.rst#L36"><code>pti.rst</code></a>, <a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/pti.c#L124"><code>__pti_set_user_pgtbl()</code></a>).</li>
+</ol>
+<div class="background">
+<p><strong>Linux Invariant 3: Even with <code>0</code> VMAs, <code>mm-&gt;pgd</code> remains a shared kernel page table read directly by Linux, so every update and teardown must follow Linux’s internal rules.</strong> Because <code>perf</code> NMIs, <code>gup_fast()</code>, and <code>ptdump</code> walk <code>mm-&gt;pgd</code> without page-table spinlocks, every writer must preserve three things:</p>
+<ul>
+<li><strong>Table allocation:</strong> Allocate and link each lower page-table page the way Linux expects (with its <code>struct ptdesc</code> lock and accounting, and cleared before other CPUs can see it).</li>
+<li><strong>Entry format:</strong> Write every entry atomically using Linux’s own flags, not just what the CPU hardware requires (such as <code>_PAGE_SPECIAL</code> on external frames and Linux’s required non-leaf flags).</li>
+<li><strong>Safe freeing:</strong> Free a lower page-table page only after blocking sleepable walkers (<code>mmap_lock</code> while live), flushing TLBs across CPUs, and waiting for a global RCU grace period.</li>
+</ul>
+<p>Because Linux changes these internal layouts, flags, and freeing rules across releases and build options, modifying <code>mm-&gt;pgd</code> outside Linux’s own in-tree writers violates this invariant.</p>
+</div>
+
+<h3 id="2-deriving-the-design"><a class="header" href="#2-deriving-the-design">2. Deriving the design</a></h3>
+<h4 id="what-cursormut-requires-and-why-existing-exported-apis-fall-short"><a class="header" href="#what-cursormut-requires-and-why-existing-exported-apis-fall-short">What <code>CursorMut</code> requires and why existing exported APIs fall short</a></h4>
+<p>Section 1 established what Linux requires from any writer to <code>mm-&gt;pgd</code>. On the guest side, Asterinas splits virtual memory into two layers: the guest kernel (<code>Vmar</code> / <code>VmMapping</code>) owns all VMA policy (address allocation, file or anonymous backing, and copy-on-write policy), while OSTD’s <strong><code>VmSpace</code> / <code>CursorMut</code></strong> abstracts only the hardware page table. A <code>CursorMut</code> locks a virtual address range and moves a current position (<code>va</code>) across 4 KiB slots to query and edit hardware PTEs:</p>
+<p><em>Adapted from Asterinas upstream (<code>ostd/src/mm/vm_space.rs</code> and <code>kernel/core/src/vm/vmar/vm_mapping.rs</code>): <code>handle_page_faults_around</code>, <code>handle_single_page_fault</code>, and <code>VmMapping::protect</code>.</em></p>
+<pre><code class="language-rust">// 1. Multi-page fault-around: lock up to 16 pages and map scattered 4 KiB frames in a loop.
+let preempt_guard = disable_preempt();
+let mut cursor = vm_space.cursor_mut(&amp;preempt_guard, &amp;(start_addr..end_addr))?;
+// Executed once per 4 KiB slot inside `start_addr..end_addr`:
+if let (_, None) = cursor.query()? {
+    cursor.map(frame.into(), page_prop);          // Maps 1 scattered 4 KiB frame at `va`, then `va += 4 KiB`
+} else {
+    cursor.jump(cursor.virt_addr() + PAGE_SIZE)?; // Skips an already-mapped slot inside the locked range
+}
+
+// 2. Copy-on-write on 1 page: unmap the old slot and map a fresh frame inside one locked session.
+cursor.unmap(PAGE_SIZE);
+cursor.jump(va.start)?;
+cursor.map(new_frame.into(), prop);               // Must fail if the slot is still occupied
+cursor.flusher().sync_tlb_flush();
+
+// 3. `mprotect` over a whole `VmMapping`: update mapped slots in place, then flush TLBs once.
+let mut cursor = vm_space.cursor_mut(&amp;preempt_guard, &amp;range)?;
+while let Some(va) = cursor.protect_next(range.end - cursor.virt_addr(), op) {
+    cursor.flusher().issue_tlb_flush(TlbFlushOp::for_range(va)); // Deferred: no per-page TLB shootdown
+}
+cursor.flusher().dispatch_tlb_flush();            // One batched TLB flush before dropping the lock
+cursor.flusher().sync_tlb_flush();</code></pre>
+<p>From these call patterns, three core requirements define what the host page-table interface must support:</p>
+<ul>
+<li><strong>Locked range with a movable cursor:</strong> Creating a <code>CursorMut</code> exclusively locks a virtual address range and tracks a current slot (<code>va</code>). Within one session, guest code combines reads (<code>query()</code>, <code>find_next()</code>, <code>jump()</code>) with writes, while <code>vOSTD</code> holds its own range lock and reads page tables directly without holding Linux locks back in guest code.</li>
+<li><strong>Scattered 4 KiB page-table edits:</strong>
+<ul>
+<li><code>map(frame, prop)</code> installs <strong>one</strong> 4 KiB physical frame at <code>va</code>, advances <code>va</code> by 4 KiB, and must fail if the slot is already mapped (never silently skipping it). Multi-page paths (<code>handle_page_faults_around</code>, <code>fork()</code>, <code>mremap()</code>) call <code>map()</code> in a loop with physically scattered frames.</li>
+<li><code>protect_next(len, op)</code> skips unmapped holes and updates the next mapped 4 KiB slot’s RWX permissions in place atomically, keeping <code>_PAGE_SPECIAL</code> and hardware Accessed/Dirty bits intact.</li>
+<li><code>unmap(len)</code> clears all present mappings across <code>[va, va + len)</code>; single-page <code>unmap</code> is also paired directly with <code>map()</code> during copy-on-write and <code>mremap()</code>.</li>
+</ul>
+</li>
+<li><strong>Decoupled, batched TLB flushing:</strong> <code>map()</code> and <code>protect_next()</code> do not flush TLBs immediately; callers record affected ranges on <code>cursor.flusher()</code> and issue one batched range (or full-space) TLB flush before dropping the cursor lock, while <code>unmap()</code> flushes before freeing frames.</li>
+</ul>
+<p>From first principles, the first question is whether Linux 6.12’s existing module-exported VMA and <code>VM_PFNMAP</code> helpers can satisfy this contract directly. Because those helpers keep every lock and page table inside Linux, they preserve host invariants automatically, but they mismatch <code>CursorMut</code> in three ways:</p>
+<p><img src="2026-11-28-linux-mm-invariants-exported-apis.png" alt="Mismatch between OSTD CursorMut operations and the VMA/PTE APIs Linux 6.12 exports to kernel modules"></p>
+<ul>
+<li><strong>No matching granularity or overlap reporting:</strong> Exported helpers sit at two extremes: <strong>too coarse</strong> (<code>vm_mmap()</code>, <code>vm_munmap()</code>, and <code>remap_pfn_range()</code> operate on whole VMAs or physically contiguous frames under <strong>2 sleepable write locks</strong>) or <strong>too fine</strong> (<code>vmf_insert_pfn_prot()</code> maps <strong>one 4 KiB page per call</strong> and silently succeeds on an already-mapped slot, turning an <code>N</code>-page edit into <code>N</code> boundary crossings, <code>N</code> lock acquisitions, <code>N</code> four-level walks, and <code>N</code> post-walk verification checks).</li>
+<li><strong>Missing permission-update and range TLB-flush APIs:</strong> Linux 6.12 exports neither a batched permission-update helper nor a range TLB-flush helper (<code>flush_tlb_mm_range()</code>) to modules, forcing per-page callbacks through <code>apply_to_page_range()</code> plus a custom kernel export for TLB flushing.</li>
+<li><strong>No cross-operation batching:</strong> <code>zap_vma_ptes()</code> takes <code>mmap_read_lock(mm)</code> and flushes the TLB on every call, so mixed cursor loops such as copy-on-write (<code>unmap</code> + <code>map</code>) or <code>mremap()</code> cannot combine <code>MAP</code>, <code>PROTECT</code>, and <code>UNMAP</code> edits under one lock acquisition per 2 MiB PTE table and one merged TLB flush.</li>
+</ul>
+<h4 id="narrowing-the-design-space"><a class="header" href="#narrowing-the-design-space">Narrowing the design space</a></h4>
+<p>Combining Section 1’s three Linux invariants with the <code>CursorMut</code> requirements above narrows the design space in four steps:</p>
+<ol>
+<li>
+<p><strong>Who manages <code>CR3</code>? (Linux <code>struct mm_struct</code> only)</strong>
+By <strong>Linux Invariant 1</strong>, scheduling, TLB/PCID/PTI tracking, faults, and teardown all depend on <code>task-&gt;mm</code>. Self-managed <code>CR3</code> is a hard boundary and is ruled out.</p>
+</li>
+<li>
+<p><strong>Who writes <code>mm-&gt;pgd</code>? (Linux in-tree code only)</strong>
+Even when the caller is trusted, writing <code>mm-&gt;pgd</code> outside Linux <code>mm/</code> (with or without a VMA) creates <strong>two fundamental architectural conflicts</strong>:</p>
+<ul>
+<li><strong>Shared private data without a stable contract:</strong> <code>mm-&gt;pgd</code> is continuously read by Linux itself (under any VMA via <code>/proc</code> and teardown, and even with <code>0</code> VMAs via <code>perf</code> NMIs, <code>gup_fast()</code>, and <code>ptdump</code>; <strong>Linux Invariant 3</strong>). Because Linux treats page-table format, per-table metadata, and locks as private internals that evolve freely across kernel versions and configurations, out-of-tree writers are modifying another OS’s private memory structure with no stable ABI and no compiler checks.</li>
+<li><strong>Split control of concurrency and lifetime:</strong> Safely freeing or reusing any lower page-table page depends on host-wide state that only Linux controls: waiting for in-flight readers across all host CPUs (via Linux’s global RCU grace period and TLB flushes) and tearing down all tables if the host forcibly kills the process (<code>SIGKILL</code> or OOM, which also depends on <strong>Linux Invariant 2</strong> when no VMA covers those tables). Moving page-table writes outside Linux splits one shared resource’s lifetime across two kernels.</li>
+</ul>
+<p>Keeping all page-table allocation, updates, and freeing inside Linux <code>mm/</code> avoids both conflicts and matches Linux’s own kernel rule (Linux guarantees no stable internal kernel interface, <a href="https://elixir.bootlin.com/linux/v6.12/source/Documentation/process/stable-api-nonsense.rst#L10"><code>stable-api-nonsense.rst</code></a>): Linux remains the sole writer of <code>mm-&gt;pgd</code>, using its own locks, flags, and reclamation helpers under compile-time checks.</p>
+</li>
+<li>
+<p><strong>Why must Linux provide a new batched interface? (in-tree ownership + <code>CursorMut</code> mismatch)</strong>
+Because out-of-tree code cannot safely write <code>mm-&gt;pgd</code> directly (Decision 2), every <code>CursorMut</code> edit must go through Linux <code>mm/</code>. As the previous subsection showed, Linux 6.12’s existing module-exported helpers preserve invariants automatically, but lack scattered 4 KiB batching, overlap detection, batched permission updates, and range TLB flushing. Achieving both host-invariant safety and near-native performance therefore requires Linux <code>mm/</code> to provide <strong>one narrow batched interface</strong> tailored to <code>CursorMut</code>’s <code>MAP</code>, <code>PROTECT</code>, and <code>UNMAP</code> edits.</p>
+</li>
+<li>
+<p><strong>Which layer should that batched interface sit on? (<code>0</code> VMAs vs. one static <code>VM_PFNMAP</code> VMA)</strong>
+Only two viable in-tree designs remain. Both preserve the two hard boundaries (<strong>Linux Invariant 1</strong> and <strong>Linux Invariant 3</strong>) by keeping Linux <code>mm/</code> as the sole writer of <code>mm-&gt;pgd</code> and batching <code>CursorMut</code> edits into a single crossing. They differ on <strong>Linux Invariant 2</strong>: whether to remove the redundant synthetic VMA layer and handle each side effect inside Linux (<strong>Path A</strong>, Layer 2) or keep one static <code>VM_PFNMAP</code> VMA to stay fully inside Linux’s VMA model (<strong>Path B</strong>, Layer 3):</p>
+</li>
+</ol>
+<p><img src="2026-11-28-linux-mm-invariants-design.png" alt="Deriving the design: eliminating invalid paths down to the only two viable in-tree interfaces"></p>
+<p>Comparing the two viable in-tree paths directly:</p>
+<ul>
+<li><strong>Path A (Proposed: <code>0</code> VMAs + <code>kernelet_pgd_apply()</code>, Layer 2):</strong>
+<ul>
+<li><em>Why we choose it:</em> Guest <code>Vmar</code> already owns virtual-memory areas and range locking above <code>CursorMut</code>. Removing the redundant synthetic VMA layer underneath it avoids extra VMA lookups and shared <code>mmap_lock</code> / <code>vma-&gt;vm_lock</code> locking on every batch commit, and stops external <code>/proc</code> or <code>cpuset</code> paths from reaching or blocking the address space.</li>
+<li><em>Side effects of breaking Linux Invariant 2 (enumerable and solvable in tree):</em> Deliberately departing from Linux Invariant 2 introduces concrete side effects rather than an unsolvable conflict: adding a dedicated <code>MMF_KERNELET</code> flag in <code>mm-&gt;flags</code> (verifying <code>mm-&gt;map_count == 0</code> at entry; no VMA-insertion hooks are needed because Linux 6.12 has no cross-task or implicit path that inserts VMAs into a <code>0</code>-VMA Kernelet <code>mm</code>), handling tenant user faults and direct user-copy faults without <code>vm_ops-&gt;fault</code>, clearing the remaining entries and returning every page-table page to the sandbox’s pool under <code>mmap_write_lock(mm)</code> in <code>exit_mmap()</code>, reclaiming emptied 4 KiB PTE pages under <code>mmap_read_trylock()</code> and RCU (while keeping upper directories until <code>exit_mmap()</code>), and re-auditing empty-VMA assumptions across major kernel upgrades. Section 3 solves each of these side effects explicitly inside Linux <code>mm/</code>.</li>
+</ul>
+</li>
+<li><strong>Path B (Alternative: one static <code>VM_PFNMAP</code> VMA + <code>kernelet_vm_apply()</code>, Layer 3):</strong>
+<ul>
+<li><em>Strengths:</em> Preserves all three Linux invariants (<strong>Invariants 1, 2, and 3</strong>) natively with zero hooks in <code>mm/mmap.c</code> or <code>exit_mmap()</code>, so process exit, <code>CONFIG_PAGE_TABLE_CHECK</code>, and future kernel upgrades stay inside Linux’s standard VMA model while delivering the same per-batch crossing and per-2 MiB <code>ptdesc-&gt;ptl</code> locking as Path A (modeled on <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/memory.c#L2099"><code>insert_pages()</code></a>).</li>
+<li><em>Tradeoff:</em> Keeps a redundant Layer 3 VMA (<code>VM_PFNMAP | VM_IO | VM_DONTEXPAND | VM_DONTDUMP | VM_DONTCOPY | VM_SEALED</code>) underneath guest <code>Vmar</code>, adding a VMA lookup and a shared lock (<code>mmap_read_lock(mm)</code> or single-VMA read lock) on every batch commit, along with exposure to external <code>/proc</code> and <code>cpuset</code> paths.</li>
+</ul>
+</li>
+</ul>
+<h3 id="3-proposed-design-0-vma-in-tree-hardware-page-table-interface"><a class="header" href="#3-proposed-design-0-vma-in-tree-hardware-page-table-interface">3. Proposed design: <code>0</code>-VMA in-tree hardware page-table interface</a></h3>
+<h4 id="31-architecture-and-ownership-contract"><a class="header" href="#31-architecture-and-ownership-contract">3.1 Architecture and ownership contract</a></h4>
+<p>The design separates page-table management cleanly across three layers:</p>
+<ul>
+<li><strong>Guest kernel and <code>vOSTD</code>:</strong> Own virtual-memory policy, cursor range locking, per-cursor batching, direct-map cursor reads (requiring no host locks), and hardware user copies. They never write <code>mm-&gt;pgd</code> directly.</li>
+<li><strong>Host <code>endovisor</code>:</strong> Pre-allocates each sandbox’s page-table pool from Linux (charged to the sandbox’s <code>memcg</code>), then forwards each array of recorded changes and each TLB flush to Linux.</li>
+<li><strong>Linux <code>mm/</code>:</strong> Remains the sole allocator, writer, and reclaimer of <code>struct mm_struct</code> and <code>mm-&gt;pgd</code>, owning page-table locks, TLB flushes, and process-exit teardown.</li>
+</ul>
+<p><img src="2026-11-28-linux-mm-invariants-architecture.png" alt="Proposed 0-VMA in-tree design showing end-to-end control flow and ownership boundaries across Kernelet, endovisor, Linux mm/, and mm-&gt;pgd"></p>
+<h4 id="32-abstraction-and-interface"><a class="header" href="#32-abstraction-and-interface">3.2 Abstraction and interface</a></h4>
+<p><strong>Core idea: record the edits, then let Linux apply them together.</strong> <code>vOSTD</code> keeps OSTD’s <code>CursorMut</code> API, but its write operations <code>map</code>, <code>protect_next</code>, and <code>unmap</code> no longer change the page table themselves. Each one only records which entry should change, and how, in an array the cursor owns. When the changes must take effect, <code>vOSTD</code> hands the whole array to Linux in one <code>vm_apply</code> service call, and Linux applies every change in it. Two constraints lead to this design:</p>
+<ul>
+<li><strong>Only Linux writes the page table</strong> (Section 2), so every change has to reach Linux.</li>
+<li><strong>One host call per page is too slow:</strong> a call costs about 780 cycles (<a href="../what-it-costs.html">What it costs</a>). Recording first and calling once pays that cost once for many pages.</li>
+</ul>
+<p><strong>When the array is handed to Linux.</strong> Usually when the cursor is dropped, when the cursor flushes the TLB, or when the array is full. Two cases cannot wait:</p>
+<ul>
+<li><strong>Before <code>unmap</code> returns:</strong> the array is applied and the TLB flushed, because the guest kernel frees the unmapped frames right after <code>unmap</code> returns.</li>
+<li><strong>Before reading an address that still has a recorded change:</strong> for example, <code>query</code> first hands over the array, so the cursor sees its own changes.</li>
+</ul>
+<p><strong>What Linux sees.</strong> Each Kernelet address space is an ordinary Linux <code>struct mm_struct</code> with three differences:</p>
+<ul>
+<li><strong>No VMAs:</strong> the guest kernel’s <code>Vmar</code> already records the mappings, so Linux keeps no second copy, and changing the page table needs no <code>mmap_lock</code>.</li>
+<li><strong>A marker bit, <code>MMF_KERNELET</code>:</strong> Linux uses it to reclaim the page tables when the address space exits.</li>
+<li><strong>Page-table pages come from the sandbox’s own pool:</strong> when the sandbox is created, Linux pre-allocates a fixed pool of order-0 page-table pages charged to the sandbox’s <code>memcg</code> (separate from the contiguous data grant, so every page is a genuine order-0 <code>struct ptdesc</code> page). At run time Linux takes page-table pages only from this pool and returns them to it, never asking the host allocator. Changing the page table therefore never sleeps, host memory pressure cannot stall the kernelet, and only an exhausted pool (the kernelet’s own page-table budget running short) makes a change fail. The sandbox’s page-table memory also has a fixed upper bound.</li>
+</ul>
+<p><strong>The interface.</strong> Each recorded change mirrors one <code>CursorMut</code> write operation:</p>
+<p><em>Proposed in-tree interface in <code>include/linux/kernelet_mm.h</code>.</em></p>
+<pre><code class="language-c">// The kind of one recorded change, mirroring one `CursorMut` write operation.
+enum kernelet_pte_op_kind {
+	KERNELET_PTE_MAP,      // Map one 4 KiB frame into an empty slot
+	KERNELET_PTE_PROTECT,  // Change the permissions of one mapped slot
+	KERNELET_PTE_UNMAP,    // Clear every mapping in `[vaddr, vaddr + len)`
+};
+
+// One recorded page-table change.
+struct kernelet_pte_op {
+	enum kernelet_pte_op_kind kind;
+	unsigned long vaddr;  // Target user virtual address
+	unsigned long pfn;    // `KERNELET_PTE_MAP`: frame to map
+	unsigned long len;    // `KERNELET_PTE_UNMAP`: bytes to clear
+	unsigned int prot;    // `KERNELET_PTE_MAP` and `KERNELET_PTE_PROTECT`: read, write, execute
+};
+
+// Pre-allocates a pool of `nr` order-0 page-table pages charged to the caller's `memcg`.
+struct kernelet_pt_pool *kernelet_pt_pool_create(unsigned int nr);
+
+// Frees the pool once every page-table page has returned to `pool`.
+void kernelet_pt_pool_destroy(struct kernelet_pt_pool *pool);
+
+// Creates an address space with no VMAs whose page tables come from `pool`.
+struct mm_struct *kernelet_mm_alloc(struct task_struct *owner, struct kernelet_pt_pool *pool);
+
+// Applies `nr` changes in order, then flushes the TLB for `[start, end)` once.
+// Applies all changes or, on `-ENOMEM`, none, and flushes in either case.
+// Never sleeps; fails only when the pool has too few page-table pages.
+int kernelet_pgd_apply(struct mm_struct *mm, const struct kernelet_pte_op *ops,
+		       unsigned int nr, unsigned long start, unsigned long end);
+</code></pre>
+<p>The flush is part of the same call so that one flush covers both the changed entries and any page-table page the call detaches. A cursor that only needs a flush passes an empty array. An address space is released with Linux’s usual <code>mmput()</code> or non-sleeping <code>mmput_async()</code>. When the last reference drops, a hook in <code>exit_mmap()</code> returns its page-table pages to the pool; the last reference may belong to a carrier rather than to <code>endovisor</code>, so <code>kernelet_mm_alloc()</code> records inside <code>mm/kernelet_mm.c</code> which pool each address space uses.</p>
+<p><strong>Who calls it.</strong> <code>endovisor</code> is part of the Linux kernel. When it creates a sandbox, it calls <code>kernelet_pt_pool_create()</code> to pre-allocate the page-table pool; its <code>vm_apply</code> service then passes the array and the flush range straight to <code>kernelet_pgd_apply()</code>. It does not check the frames: Section 3.5 explains why every frame that reaches it already belongs to the sandbox.</p>
+<p><strong>Changes to existing Linux code.</strong> All new logic lives in <code>include/linux/kernelet_mm.h</code> and <code>mm/kernelet_mm.c</code>, built under <code>CONFIG_KERNELET</code>. Existing files change in three small places: 1 line in <code>include/linux/sched/coredump.h</code> defines <code>MMF_KERNELET</code>, 2 lines in <code>exit_mmap()</code> (<code>mm/mmap.c</code>) call the teardown hook, and two 3-line hooks in <code>do_user_addr_fault()</code> (<code>arch/x86/mm/fault.c</code>) handle tenant user faults and direct user-copy faults before VMA lookup (Section 3.4). VMA-creation paths need no hook, because an audit of Linux 6.12 found no path that adds a VMA to a Kernelet address space from outside the tenant.</p>
+<h4 id="33-from-cursormut-to-the-page-table"><a class="header" href="#33-from-cursormut-to-the-page-table">3.3 From <code>CursorMut</code> to the page table</a></h4>
+<p>The guest kernel keeps calling OSTD’s <code>VmSpace</code> and <code>CursorMut</code> APIs unchanged. Two typical cursor sessions show how the layers of Section 3.2 work together. <code>endovisor</code> only forwards the call, so the diagrams draw it together with Linux.</p>
+<p><strong>Example 1: mapping 16 pages on a page fault.</strong> Asterinas’s <code>handle_page_faults_around</code> maps 16 neighboring 4 KiB pages under one cursor:</p>
+<pre><code class="language-rust">let mut cursor = vm_space.cursor_mut(&amp;guard, &amp;(start..start + 16 * PAGE_SIZE))?;
+for frame in frames {
+    cursor.map(frame, prop); // Called 16 times
+}
+drop(cursor);</code></pre>
+<pre class="mermaid">sequenceDiagram
+    participant G as Guest kernel
+    participant V as vOSTD (CursorMut)
+    participant L as Linux (via endovisor)
+
+    G-&gt;&gt;V: cursor_mut(range)
+    Note over V: Take the vOSTD range lock
+    loop 16 times
+        G-&gt;&gt;V: map(frame, prop)
+        Note over V: Record one MAP in the array
+    end
+    G-&gt;&gt;V: drop(cursor)
+    V-&gt;&gt;L: vm_apply (16 MAPs, no flush range)
+    Note over L: Take a page-table page from the pool if needed
+    Note over L: Lock the PTE page once, write 16 entries, unlock
+    L--&gt;&gt;V: return
+    Note over V: Release the range lock
+</pre>
+
+<p>The 16 <code>map()</code> calls only record changes, so the whole session costs one host call. The 16 pages lie in one 2 MiB span, which one PTE page covers, so Linux takes that page’s lock once. No TLB flush is needed, because x86 needs none when an empty entry becomes valid.</p>
+<p><strong>Example 2: unmapping 2 MiB.</strong> The guest kernel unmaps an aligned 2 MiB range whose 512 pages are all mapped:</p>
+<pre><code class="language-rust">let len = 512 * PAGE_SIZE; // 2 MiB
+let mut cursor = vm_space.cursor_mut(&amp;guard, &amp;(start..start + len))?;
+cursor.unmap(len);</code></pre>
+<pre class="mermaid">sequenceDiagram
+    participant G as Guest kernel
+    participant V as vOSTD (CursorMut)
+    participant L as Linux (via endovisor)
+
+    G-&gt;&gt;V: unmap(2 MiB)
+    Note over V: Read the 512 mapped frames from the page table
+    V-&gt;&gt;L: vm_apply (1 UNMAP, flush range)
+    Note over L: Lock the PTE page once, clear 512 entries, unlock
+    Note over L: The PTE page is now empty: detach it
+    Note over L: Flush the TLB once
+    Note over L: Return the PTE page to the pool after RCU
+    L--&gt;&gt;V: return
+    Note over V: Release the 512 frames
+</pre>
+
+<p><code>unmap()</code> cannot wait for the cursor to be dropped: the guest kernel frees the frames as soon as it returns, so <code>vOSTD</code> collects their addresses into a per-vCPU fixed-size buffer (zero heap allocation; ranges with more mapped pages than the buffer holds run in chunks) and hands over the array at once, together with the range to flush. When the call returns, the TLB has been flushed, so <code>vOSTD</code> releases the 512 frames immediately (Section 3.5). The emptied PTE page goes back to the pool only after an RCU grace period, because Linux’s lockless walkers may still be reading it.</p>
+<p><strong>Inside <code>kernelet_pgd_apply()</code>.</strong> Both examples go through the same four phases:</p>
+<p><em>Proposed <code>kernelet_pgd_apply()</code> in <code>mm/kernelet_mm.c</code> (simplified).</em></p>
+<pre><code class="language-c">int kernelet_pgd_apply(struct mm_struct *mm, const struct kernelet_pte_op *ops,
+		       unsigned int nr, unsigned long start, unsigned long end)
+{
+	struct kernelet_pt_pool *pool = kernelet_mm_pool(mm);
+	LIST_HEAD(tables);
+	LIST_HEAD(emptied);
+	int err = 0;
+
+	// 1. Take every page-table page the changes need, or change nothing.
+	if (kernelet_pool_take(pool, kernelet_tables_needed(mm, ops, nr), &amp;tables)) {
+		err = -ENOMEM;
+		goto flush;
+	}
+
+	// 2. Write the entries one 2 MiB span at a time, under the lock of its PTE page.
+	for_each_span(span, ops, nr) {
+		pte = kernelet_pte_lock(mm, span, &amp;tables, &amp;ptl); // Installs a taken page if missing
+		kernelet_write_span(mm, pte, span);               // `MAP`, `PROTECT`, or `UNMAP`
+		pte_unmap_unlock(pte, ptl);
+	}
+	kernelet_pool_put(pool, &amp;tables); // Pages taken but not needed
+
+	// 3. Detach the PTE pages that `UNMAP` emptied, unless `ptdump` is walking the table.
+	if (kernelet_has_unmap(ops, nr) &amp;&amp; mmap_read_trylock(mm)) {
+		kernelet_detach_empty(mm, ops, nr, &amp;emptied);
+		mmap_read_unlock(mm);
+	}
+
+flush:
+	// 4. Flush once for the requested range and the detached pages,
+	//    then return the detached pages to the pool after an RCU grace period.
+	kernelet_flush(mm, start, end, &amp;emptied);
+	kernelet_pool_put_after_rcu(pool, &amp;emptied);
+	return err;
+}
+</code></pre>
+<p>Each phase follows from a Linux rule or from a Linux reader of the page table (Section 1):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What Linux does</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>Takes all page-table pages it needs before writing anything</td><td>Writing entries holds spinlocks, so nothing may be allocated then; taking the pages first also means a failed call changes nothing</td></tr>
+<tr><td>Writes each 2 MiB span under the lock of its PTE page</td><td>Linux requires this lock to change an entry, and two cursors may install the same upper-level table at once. One PTE page covers 2 MiB, so the 16 pages in the example take the lock once</td></tr>
+<tr><td>Sets <code>_PAGE_SPECIAL</code> on every mapping</td><td>Tells <code>gup_fast()</code> that the frame is not a Linux-managed page</td></tr>
+<tr><td>Detaches an emptied PTE page only under <code>mmap_read_trylock()</code></td><td><code>ptdump</code> may sleep while walking the table, so only <code>mmap_lock</code> keeps it out; while it walks, the page stays and is reclaimed later</td></tr>
+<tr><td>Flushes the TLB once, after all changes</td><td>One round of cross-CPU flushes covers the requested range and every detached PTE page, whose cached page-table entries the CPU must also drop</td></tr>
+<tr><td>Reuses a detached PTE page only after a TLB flush and an RCU grace period</td><td>The CPU and Linux’s lockless walkers (<code>perf</code> and <code>gup_fast()</code>) may still be reading it, as in Linux’s own <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/khugepaged.c#L1744"><code>retract_page_tables()</code></a></td></tr>
+</tbody>
+</table>
+</div>
+<p>Writing entries never takes <code>mmap_lock</code>, because that lock protects VMAs, which a Kernelet address space does not have; only reclaiming an emptied PTE page tries it, to keep <code>ptdump</code> out.</p>
+<p><strong>TLB flushing and <code>TlbFlusher</code>.</strong> <code>vOSTD</code> cannot flush TLBs with bare <code>invlpg</code> and <code>VmSpace::cpus</code>, because only Linux tracks which physical CPUs cached the <code>mm</code> (<code>mm_cpumask(mm)</code>), which PCIDs remain live for switched-out threads, and which user-root entries PTI separates from kernel mode. Every flush therefore runs in <code>kernelet_pgd_apply()</code> via Linux’s synchronous, non-sleeping <code>flush_tlb_mm_range()</code> (expanding <code>[start, end)</code> with <code>freed_tables = true</code> when PTE pages were detached, skipping when empty, and auto-promoting large spans to a full flush):</p>
+<p><em>Proposed <code>TlbFlusher</code> integration in <code>vOSTD</code> (<code>tlb.rs</code>, simplified).</em></p>
+<pre><code class="language-rust">impl TlbFlusher&lt;'_&gt; {
+    pub fn issue_tlb_flush(&amp;mut self, op: TlbFlushOp) {
+        // Merge into one range `[flush_start, flush_end)`;
+        // promote to `0..TASK_SIZE_MAX` at &gt;= 32 pages or `TlbFlushOp::for_all()`.
+        self.merge_range(op);
+    }
+
+    pub fn dispatch_tlb_flush(&amp;mut self) {
+        if self.is_empty() { return; }
+        // Send pending cursor edits and the merged flush range in one `vm_apply` call
+        // (passes an empty array when only a flush is needed).
+        vm_apply(self.space, self.take_pending_ops(), self.take_flush_range());
+        self.drop_queued_frames(); // Flush is synchronous; no RCU wait needed
+    }
+
+    pub fn sync_tlb_flush(&amp;mut self) {} // Already synchronous
+}</code></pre>
+<p><code>CursorMut::unmap()</code> folds any pending flusher range into its own <code>vm_apply</code> call so a cursor session never pays two flushes in a row. Nothing on the path sleeps except a wait for a contended <code>vOSTD</code> range lock, as today. Benchmarks have not yet measured this path.</p>
+<h4 id="34-lifecycle-faults-and-direct-user-copies"><a class="header" href="#34-lifecycle-faults-and-direct-user-copies">3.4 Lifecycle, faults, and direct user copies</a></h4>
+<p><strong>Creation and activation.</strong> When <code>endovisor</code> creates a sandbox, it calls <code>kernelet_pt_pool_create()</code> to pre-allocate the sandbox’s order-0 page-table pool (charged to the sandbox’s <code>memcg</code>, separate from the contiguous data grant). <code>VmSpace::new()</code> calls <code>vm_create</code>, in which <code>endovisor</code> calls <code>kernelet_mm_alloc()</code> with that pool; <code>vOSTD</code> keeps <code>__pa(mm-&gt;pgd)</code> for cursor reads. <code>VmSpace::activate()</code> switches <code>current-&gt;mm</code> and <code>CR3</code> immediately through non-sleeping <code>kernelet_switch_mm()</code> and <code>mmput_async()</code>, so user addresses are live in hardware as soon as the space is active.</p>
+<p><strong>Teardown.</strong> Dropping a <code>VmSpace</code> calls non-sleeping <code>vm_destroy</code>, in which <code>endovisor</code> calls <a href="https://elixir.bootlin.com/linux/v6.12/source/kernel/fork.c#L1383"><code>mmput_async()</code></a> (eliminating <code>vOSTD</code>’s deferred <code>retire</code> list so exited spaces return page-table pages to the pool promptly without sleeping in <code>Drop</code>). When the last reference drops, <code>exit_mmap()</code> reaches its empty-VMA branch (<a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mmap.c#L1911"><code>mmap.c</code></a>), where two added lines call <code>kernelet_exit_mmap()</code> after <code>mmap_write_lock(mm)</code>:</p>
+<p><em>Proposed in-tree teardown hook in <code>mm/mmap.c</code> (<code>exit_mmap()</code>).</em></p>
+<pre><code class="language-c">	vma = vma_next(&amp;vmi);
+	if (!vma || unlikely(xa_is_zero(vma))) {
+		mmap_read_unlock(mm);
+		mmap_write_lock(mm);
+		if (kernelet_mm_is_active(mm))
+			kernelet_exit_mmap(mm);
+		goto destroy;
+	}
+</code></pre>
+<p><code>kernelet_exit_mmap()</code> clears the remaining entries, flushes the TLB, and returns every page-table page to the sandbox’s pool after an RCU grace period. A host-forced kill (<code>SIGKILL</code> or the OOM killer) takes the same path, so no page-table page is lost even if the guest never destroys the space. When the sandbox itself is destroyed, <code>kernelet_pt_pool_destroy()</code> waits until every page-table page has come back and then frees the pool pages back to Linux.</p>
+<p><strong>User faults and direct user copies.</strong> Because <code>VmSpace::activate()</code> switches <code>CR3</code> immediately, <code>VmReader</code> and <code>VmWriter</code> drop software page-table walking and copy directly through user virtual addresses using hardware translation (<code>rep movsb</code>).</p>
+<div class="background">
+<p><strong>x86-64: SMAP and exception tables (<code>.ex_table</code>).</strong> When Supervisor Mode Access Prevention (<code>SMAP</code>) is enabled, kernel code cannot read or write user pages unless it temporarily sets <code>RFLAGS.AC = 1</code> with <code>stac</code> and clears it with <code>clac</code> afterward. Because a user pointer may be unmapped or invalid, kernel copy instructions are listed in an <strong>exception table (<code>.ex_table</code>)</strong> mapping each copy instruction to a recovery label. When a copy faults, Linux’s <code>fixup_exception()</code> redirects execution to that recovery label instead of crashing the kernel. Linux searches only its own and loaded modules’ exception tables, not a kernelet image’s <code>.ex_table</code>.</p>
+</div>
+
+<p>In <code>vOSTD</code>, the fallible user-memory helpers wrap user accesses (<code>rep movsb</code>, <code>memset</code>, and atomic operations) in conditional <code>stac</code>/<code>clac</code>, and <code>endovisor</code> validates at image registration that every recovery address in the image’s <code>.ex_table</code> lies inside <code>.text</code>. Both tenant user faults and direct user-copy faults enter <code>do_user_addr_fault()</code> (<a href="https://elixir.bootlin.com/linux/v6.12/source/arch/x86/mm/fault.c#L1272"><code>fault.c</code></a>), where two early carrier hooks intercept them before Linux checks the empty VMA tree:</p>
+<p><em>Proposed early fault hooks in <code>arch/x86/mm/fault.c</code> (<code>do_user_addr_fault()</code>).</em></p>
+<pre><code class="language-c">	// 1. Kernel-mode copy fault (`!user_mode(regs)`), after SMAP checks and before `faulthandler_disabled()`:
+	if (!user_mode(regs) &amp;&amp; current-&gt;carrier_hooks &amp;&amp;
+	    current-&gt;carrier_hooks-&gt;on_kernel_fault(regs, error_code, address))
+		return; // Saves fault, clears `X86_EFLAGS_AC`, redirects `regs-&gt;ip` to validated `.ex_table` recovery
+
+	if (unlikely(faulthandler_disabled() || !mm)) { ... }
+	local_irq_enable();
+	...
+	if (!(flags &amp; FAULT_FLAG_USER))
+		goto lock_mmap;
+
+	// 2. Tenant user-mode fault (`FAULT_FLAG_USER`), before `lock_vma_under_rcu()`:
+	if (current-&gt;carrier_hooks &amp;&amp;
+	    current-&gt;carrier_hooks-&gt;on_exception(regs, X86_TRAP_PF, error_code, address))
+		return; // Enters the guest kernel directly, maps the page, skips empty `mm_mt`
+
+	vma = lock_vma_under_rcu(mm, address);
+</code></pre>
+<ul>
+<li><strong>User-mode <code>#PF</code> (<code>on_exception</code>):</strong> interrupts are already enabled here, so <code>on_exception</code> enters the guest kernel directly (like <code>on_syscall</code>), maps the page, and skips the empty VMA tree (avoiding <code>SIGSEGV</code> and host segfault logs).</li>
+<li><strong>Direct user-copy <code>#PF</code> (<code>on_kernel_fault</code>):</strong> this hook runs before <code>local_irq_enable()</code>, so it cannot invoke <code>USER_PAGE_FAULT_HANDLER</code> directly. Instead, it jumps to the image’s validated <code>.ex_table</code> recovery label (deferring virtual IRQs while <code>AC = 1</code> or a copy fault is unread), letting <code>vOSTD</code> resolve the fault in normal context and retry. Any other host kernel fault bypasses the hook and follows Linux’s normal path (<code>__ex_table</code> fixup to <code>-EFAULT</code>, or kernel oops).</li>
+</ul>
+<h4 id="35-why-the-path-is-safe"><a class="header" href="#35-why-the-path-is-safe">3.5 Why the path is safe</a></h4>
+<p>Two questions remain from Sections 3.2 to 3.4:</p>
+<ul>
+<li><strong>Why <code>unmap()</code> can release data frames at once.</strong> Because <code>VmReader</code> and <code>VmWriter</code> access user memory through the CPU’s MMU and TLB rather than walking <code>mm-&gt;pgd</code> through the linear map, the TLB flush inside <code>kernelet_pgd_apply()</code> revokes both user-mode accesses and concurrent kernel user copies in one step. Once <code>vm_apply</code> returns, no CPU can still reach the unmapped frames, so <code>vOSTD</code> releases them immediately without its old <code>rcu::synchronize()</code> wait.</li>
+<li><strong>Why <code>endovisor</code> needs no per-frame grant check.</strong> <code>CursorMut::map</code> accepts only a <code>UFrame</code>, which the guest kernel, written in safe Rust, cannot forge, and <code>vOSTD</code> creates <code>UFrame</code>s only from the sandbox’s data grant (the page-table pool is allocated separately by Linux and is never exposed to <code>vOSTD</code>’s frame allocator). Every frame that reaches Linux therefore already belongs to the sandbox, dropping the per-frame check of Accepted Design (<a href="../tenant-memory-on-linux-page-tables.html">Tenant memory on Linux’s page tables</a>); this guarantee rests on <code>vOSTD</code>’s frame allocator.</li>
+</ul>
+<h4 id="36-side-effects-of-removing-vmas"><a class="header" href="#36-side-effects-of-removing-vmas">3.6 Side effects of removing VMAs</a></h4>
+<p>Because Path A departs from <strong>Linux Invariant 2</strong> (<code>mm-&gt;map_count == 0</code>), every side effect of having no VMAs falls into one of eight items below. None compromises the core design:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Side effect of <code>0</code> VMAs</th><th>Handling / impact</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Page faults find no VMA</strong> (Linux would send <code>SIGSEGV</code>, log segfaults, and miss kernelet <code>.ex_table</code>)</td><td>Handled by <code>on_exception</code> and <code>on_kernel_fault</code> in <code>do_user_addr_fault()</code> before VMA lookup (Section 3.4).</td></tr>
+<tr><td><strong>No <code>munmap()</code> path reclaims empty page tables while live</strong></td><td>Handled by <code>kernelet_pgd_apply()</code> detaching emptied 4 KiB PTE pages under <code>mmap_read_trylock()</code> and returning them to the pool after TLB flush + RCU (Section 3.3).</td></tr>
+<tr><td><strong><code>exit_mmap()</code> skips user page-table teardown on exit or <code>SIGKILL</code></strong></td><td>Handled by the 2-line hook calling <code>kernelet_exit_mmap()</code> under <code>mmap_write_lock(mm)</code> (Section 3.4).</td></tr>
+<tr><td><strong>Adding even one VMA would break teardown</strong> (<code>free_pgtables()</code> would return pool pages to Linux’s allocator)</td><td>Linux 6.12 has no external or implicit path that inserts a VMA into a <code>0</code>-VMA Kernelet <code>mm</code>; <code>kernelet_pgd_apply()</code> rejects any <code>mm</code> with <code>map_count != 0</code>.</td></tr>
+<tr><td><strong>No secondary MMUs (<code>mmu_notifier</code> clients such as KVM or IOMMU SVA)</strong></td><td><code>kernelet_pgd_apply()</code> does not emit VMA-level <code>mmu_notifier</code> callbacks, so Kernelet <code>mm</code>s must not attach secondary MMUs (normal carriers never do).</td></tr>
+<tr><td><strong>Empty host views, debugging, and global OOM score</strong> (<code>/proc/&lt;pid&gt;/{maps,smaps,statm,status}</code>, <code>ps</code>/<code>top</code>, <code>ptrace</code>, <code>process_vm_readv()</code>, <code>/proc/&lt;pid&gt;/mem</code>, host <code>coredump</code>, <code>perf</code> symbols, <code>uprobes</code>, <code>oom_badness()</code>)</td><td>All degrade cleanly without crashing the host (<code>-EIO</code>/<code>-EFAULT</code>, empty output, or raw addresses). Operators rely on per-sandbox <code>memcg</code> (<code>memory.max</code>) and <code>endovisor</code> stats rather than per-carrier <code>ps</code>/<code>top</code> or host <code>gdb</code>.</td></tr>
+<tr><td><strong>Upstream empty-VMA bug and missing Linux <code>vDSO</code></strong></td><td>Run a patched 6.12.x release with the <a href="https://elixir.bootlin.com/linux/v6.12/source/mm/mempolicy.c#L1082"><code>migrate_to_node()</code></a> fix (CVE-2024-56611), and boot with <code>ia32_emulation=0</code> (or intercept 32-bit entry, since <code>context.vdso == NULL</code>).</td></tr>
+<tr><td><strong>Cross-LTS drift on empty-VMA assumptions</strong></td><td>Fixed 3-item upgrade audit: (1) new implicit VMA-insertion paths, (2) new code assuming <code>map_count == 0</code> implies empty low-half page tables, and (3) new VMA-less paths modifying or freeing page tables under <code>mmap_write_lock(mm)</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="alternatives-and-tradeoffs"><a class="header" href="#alternatives-and-tradeoffs">Alternatives and tradeoffs</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Approach</th><th>Mechanism</th><th>Hot-path performance</th><th>Linux invariant safety</th><th>Cross-LTS maintainability</th><th>Kernel patch surface</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Self-managed <code>CR3</code> (Rejected)</strong></td><td>Kernelet writes <code>CR3</code> directly</td><td>High</td><td>Violates Invariant 1</td><td>Very low (invasive arch/sched patches)</td><td>Large, invasive</td></tr>
+<tr><td><strong>Existing exported APIs (Baseline)</strong></td><td>Static <code>VM_PFNMAP</code> VMA + existing module APIs</td><td>Low (<code>N</code> crossings, locks, walks per <code>N</code> pages)</td><td>Native (Linux owns all writes)</td><td>High</td><td>Minimal (<code>flush_tlb_mm_range</code> export)</td></tr>
+<tr><td><strong>Out-of-tree direct writes (Rejected)</strong></td><td><code>0</code> VMAs or dummy VMA + vOSTD writes <code>mm-&gt;pgd</code></td><td>High</td><td>Breaks Invariant 3 (and Invariant 2 under <code>0</code> VMAs)</td><td>Low (silent Layer 3 / Layer 2 drift)</td><td>Small</td></tr>
+<tr><td><strong>In-tree in-VMA interface (Alternative)</strong></td><td>Dedicated <code>VM_PFNMAP</code> VMA + <code>kernelet_vm_apply()</code> in <code>mm/kernelet_mm.c</code></td><td>High (1 crossing/batch; keeps VMA lookup, shared read lock &amp; external <code>/proc</code>/<code>cpuset</code>)</td><td>Native (satisfies Invariants 1, 2, and 3; automatic <code>exit_mmap()</code> teardown)</td><td>High (in-tree compile checks; fully inside Linux’s VMA model)</td><td>Self-contained (<code>mm/kernelet_mm.c</code>, zero core hooks)</td></tr>
+<tr><td><strong>In-tree <code>0</code>-VMA interface (Proposed)</strong></td><td><code>MMF_KERNELET</code> (<code>0</code> VMAs) + <code>kernelet_pgd_apply()</code> in <code>mm/kernelet_mm.c</code> + <code>exit_mmap()</code> and <code>do_user_addr_fault()</code> hooks</td><td>High (1 crossing/batch; zero VMA lookup or <code>mmap_lock</code>; non-sleeping pool; inline empty-PTE reclaim; direct HW user copies)</td><td>Satisfies Invariants 1 and 3 natively; closes all enumerable Invariant 2 side effects in tree</td><td>High for Layer 2 (in-tree compile checks); 3 fixed empty-VMA audit items on major upgrades</td><td>Small (<code>mm/kernelet_mm.c</code> + 9 lines in <code>coredump.h</code>, <code>mm/mmap.c</code> &amp; <code>arch/x86/mm/fault.c</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="validation-and-evidence"><a class="header" href="#validation-and-evidence">Validation and evidence</a></h2>
+<ul>
+<li><strong>Static audit (completed):</strong> Whole-kernel static analysis and source audits of Linux 6.12 (<code>x86_64</code>) verified the VMA paths, direct <code>mm-&gt;pgd</code> readers, empty-VMA lookups, and module-exported VMA/PTE APIs behind the invariants and side-effect table above.</li>
+<li><strong>Scope limits:</strong> The initial interface supports 4 KiB pages (reclaiming emptied 4 KiB PTE pages while upper directories stay until <code>exit_mmap()</code>; future 2 MiB huge pages require <code>CONFIG_TRANSPARENT_HUGEPAGE=y</code> for <code>pmd_special()</code>). <code>mm/kernelet_mm.c</code> supports PTI and 5-level paging natively, while <code>vOSTD</code>’s direct-map cursor walk currently assumes 4-level paging.</li>
+<li><strong>Runtime validation (pending implementation):</strong> Build the prototype, stress-test concurrent mapping, unmapping, direct user copies, <code>ptdump</code>, <code>perf</code> NMIs, and <code>SIGKILL</code> on a debug kernel (with lock, RCU, atomic-sleep, and page-table checks enabled under PTI and SMAP), and benchmark Path A against both the module-exported baseline and Path B.</li>
+</ul>
+<h2 id="open-questions"><a class="header" href="#open-questions">Open questions</a></h2>
+<ol>
+<li><strong>Path A vs. Path B after benchmarking:</strong> Once both in-tree interfaces are prototyped, is the measured throughput and latency gain of Path A (<code>0</code> VMAs) over Path B (one static <code>VM_PFNMAP</code> VMA) large enough to justify Path A’s extra empty-VMA hooks and cross-LTS audit items?</li>
+</ol>
+<h2 id="decision-and-follow-up"><a class="header" href="#decision-and-follow-up">Decision and follow-up</a></h2>
+<p>Pending review.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../endovisor/README.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../endovisor/README.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../assets/mermaid-eefea253.min.js"></script>
+        <script src="../../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

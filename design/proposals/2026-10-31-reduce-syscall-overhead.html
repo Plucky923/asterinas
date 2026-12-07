@@ -1,0 +1,688 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2026-10-31 Reduce syscall overhead - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-2a76f7b2.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-a594a12f.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="2026-10-31-reduce-syscall-overhead"><a class="header" href="#2026-10-31-reduce-syscall-overhead">2026-10-31 Reduce syscall overhead</a></h1>
+<ul>
+<li>Status: Draft</li>
+<li>Author(s): Plucky923</li>
+<li>Discussion: Not yet available.</li>
+<li>Affected chapters: <a href="../carrier-hooks.html">Carrier hooks and patch overview</a>, <a href="../../introduction/the-first-kernel-we-will-run.html">The first kernel we will run</a>, <a href="../two-stacks.html">Two stacks</a>, <a href="../into-user-mode-and-back.html">Into user mode and back</a>, <a href="../the-kernelet-abi.html">The kernelet ABI</a>, <a href="../tasks-and-virtual-cpus.html">Tasks and virtual CPUs</a>, <a href="../tenant-memory-on-linux-page-tables.html">Tenant memory on Linux’s page tables</a>, <a href="../virtual-interrupts.html">Virtual interrupts</a>, <a href="../what-it-costs.html">What it costs</a>, and <a href="../../introduction/why-a-kernel-of-your-own.html">Why a kernel of your own</a>.</li>
+<li>Implementation or experiments: <a href="#validation-and-evidence">Validation and evidence</a>.</li>
+</ul>
+<h2 id="summary"><a class="header" href="#summary">Summary</a></h2>
+<p>A prototype system call whose handler only returns a constant takes 125.1 ns, compared with 56.4 ns for native <code>getpid</code>. This proposal aligns vOSTD’s execution model with Linux’s to reduce handoff overhead. Event handlers return before user execution resumes. User registers stay in the carrier’s <code>pt_regs</code> until another user task needs it. <strong>In a later experiment, the measured implementation takes 63.7 ns per call, compared with 57.4 ns for native <code>getpid</code> on the same Linux build.</strong> Linux’s task stacks stay unchanged.</p>
+<h2 id="problem-and-motivation"><a class="header" href="#problem-and-motivation">Problem and motivation</a></h2>
+<p>A prototype system call whose handler only returns a constant takes 125.1 ns, compared with 56.4 ns for native <code>getpid</code>. The difference is 68.7 ns.</p>
+<h3 id="background-one-system-call-today"><a class="header" href="#background-one-system-call-today">Background: one system call today</a></h3>
+<p>The figure traces one prototype system call, with step numbers from the timing table. The <a href="#appendix-the-prototypes-mechanisms">appendix</a> explains the mechanisms.</p>
+<pre class="mermaid">sequenceDiagram
+    participant U as tenant user task
+    participant L as Linux
+    participant EL as endovisor&lt;br/&gt;(Linux stack)
+    participant EK as user_run&lt;br/&gt;(kernelet stack)
+    participant K as kernel proper and vOSTD&lt;br/&gt;(kernelet stack)
+    U-&gt;&gt;L: syscall
+    Note over L: 1. entry_SYSCALL_64,&lt;br/&gt;user registers in pt_regs
+    L-&gt;&gt;EL: 2. syscall_trace_enter calls klet_on_syscall
+    Note over EL: 3. klet_regs_to_ctx: pt_regs to UserContext&lt;br/&gt;4. klet_enter: run state, the mirror, the watch timer
+    EL-&gt;&gt;EK: 5. klet_switch to the kernelet stack
+    EK-&gt;&gt;K: 6. user_run returns: a system call
+    Note over K: execute returns UserSyscall,&lt;br/&gt;the handler sets rax to 123,&lt;br/&gt;execute sets the user RFLAGS
+    Note over K: 7. execute again: checks,&lt;br/&gt;then user_run through the service table
+    K-&gt;&gt;EK: user_run
+    Note over EK: 8. publish KLET_USER, full barrier,&lt;br/&gt;check pending events, take the mirror off
+    EK-&gt;&gt;EL: 9. klet_switch to the Linux stack
+    Note over EL: 10. klet_space_adopt: look up the space,&lt;br/&gt;take and drop a reference, compare mm&lt;br/&gt;11. klet_ctx_to_regs: UserContext to pt_regs
+    EL-&gt;&gt;L: return true: skip the syscall table
+    L-&gt;&gt;U: 12. exit work, SYSRET
+</pre>
+
+<h3 id="where-the-cost-is"><a class="header" href="#where-the-cost-is">Where the cost is</a></h3>
+<p>We collected one 10 ms trace per boot across five boots, using Intel PT from the host. The traces cover about 450,000 system calls. The table reports each step’s median time.</p>
+<div class="background">
+<p><strong>x86: Intel Processor Trace.</strong> The processor records branch outcomes and, at selected branches, cycle counts. A decoder combines these records with the binaries to reconstruct the executed instructions. Only branches with cycle counts provide timing. Tracing inserts no instructions, but traced runs took 1.2% to 1.6% longer than untraced runs. The table reports medians to limit the effect of occasional slow samples.</p>
+</div>
+
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Step</th><th>What runs</th><th style="text-align: right">Instructions</th><th style="text-align: right">Cycles</th><th style="text-align: right">Time (ns)</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Linux’s entry, up to the check of the syscall work bits</td><td style="text-align: right">64</td><td style="text-align: right">42</td><td style="text-align: right">12.7</td></tr>
+<tr><td>2</td><td>The work bit, the call of the hook, and the hook’s first checks</td><td style="text-align: right">18</td><td style="text-align: right">9</td><td style="text-align: right">2.7</td></tr>
+<tr><td>3</td><td>The hook’s last checks, and the copy from <code>pt_regs</code> to <code>UserContext</code></td><td style="text-align: right">43</td><td style="text-align: right">15</td><td style="text-align: right">4.5</td></tr>
+<tr><td>4</td><td><code>klet_enter</code>: the run state, the mirror, the watch timer, and <code>klet_switch</code> saving and loading registers</td><td style="text-align: right">65</td><td style="text-align: right">24</td><td style="text-align: right">7.3</td></tr>
+<tr><td>5</td><td>From <code>klet_switch</code>’s return to <code>user_run</code>’s return on the kernelet stack</td><td style="text-align: right">3</td><td style="text-align: right">16</td><td style="text-align: right">4.9</td></tr>
+<tr><td>6a</td><td>The kernel proper tells what the run returned</td><td style="text-align: right">10</td><td style="text-align: right">16</td><td style="text-align: right">4.8</td></tr>
+<tr><td>6b</td><td>The handler stores 123, <code>execute</code> sets the user flags and calls <code>RawUserContext::run</code></td><td style="text-align: right">5</td><td style="text-align: right">25</td><td style="text-align: right">7.4</td></tr>
+<tr><td>7a</td><td><code>RawUserContext::run</code>’s checks: the current task, overflow checks, held spin locks</td><td style="text-align: right">26</td><td style="text-align: right">6</td><td style="text-align: right">1.7</td></tr>
+<tr><td>7b</td><td>Two dependent loads of the service table, and the jump to <code>user_run</code></td><td style="text-align: right">3</td><td style="text-align: right">24</td><td style="text-align: right">7.3</td></tr>
+<tr><td>8</td><td><code>user_run</code>: publishing <code>KLET_USER</code>, the barrier <code>lock addl</code>, the pending check, and taking the mirror off</td><td style="text-align: right">24</td><td style="text-align: right">28</td><td style="text-align: right">8.4</td></tr>
+<tr><td>9</td><td><code>klet_switch</code> back onto the Linux stack, and <code>klet_enter</code>’s return</td><td style="text-align: right">23</td><td style="text-align: right">7</td><td style="text-align: right">2.1</td></tr>
+<tr><td>10a</td><td>The hook calls <code>klet_space_adopt</code>, which calls <code>klet_space_get</code></td><td style="text-align: right">26</td><td style="text-align: right">16</td><td style="text-align: right">5.0</td></tr>
+<tr><td>10b</td><td><code>lock cmpxchg</code> on the space’s reference count</td><td style="text-align: right">5</td><td style="text-align: right">32</td><td style="text-align: right">9.7</td></tr>
+<tr><td>10c</td><td>The liveness check, the <code>mm</code> comparison, the call of <code>klet_space_put</code></td><td style="text-align: right">15</td><td style="text-align: right">2</td><td style="text-align: right">0.6</td></tr>
+<tr><td>10d</td><td><code>lock decl</code> on the same count</td><td style="text-align: right">1</td><td style="text-align: right">23</td><td style="text-align: right">7.0</td></tr>
+<tr><td>10e</td><td>The returns to the hook</td><td style="text-align: right">6</td><td style="text-align: right">2</td><td style="text-align: right">0.6</td></tr>
+<tr><td>11</td><td>The hook’s check after the run, and the copy from <code>UserContext</code> back to <code>pt_regs</code></td><td style="text-align: right">52</td><td style="text-align: right">15</td><td style="text-align: right">4.5</td></tr>
+<tr><td>12a</td><td>Linux’s exit work</td><td style="text-align: right">63</td><td style="text-align: right">19</td><td style="text-align: right">5.8</td></tr>
+<tr><td>12b</td><td>Restoring the user registers, and SYSRET</td><td style="text-align: right">23</td><td style="text-align: right">52</td><td style="text-align: right">15.8</td></tr>
+<tr><td>—</td><td>User mode, from SYSRET to the next <code>syscall</code></td><td style="text-align: right"></td><td style="text-align: right"></td><td style="text-align: right">13.3</td></tr>
+<tr><td></td><td>Total</td><td style="text-align: right">475</td><td style="text-align: right">373</td><td style="text-align: right">126.1</td></tr>
+</tbody>
+</table>
+</div>
+<p>The step medians sum to 126.1 ns. Without tracing, we measured 125.9–128.4 ns per call in the same boots.</p>
+<p>The Linux–kernelet handoff costs <strong>78.5 ns</strong> (steps 2–11). <strong>This proposal addresses the handoff overhead caused by differences between Linux’s and the kernelet’s execution models.</strong></p>
+<h4 id="two-kernels-models-meet-at-the-handoff"><a class="header" href="#two-kernels-models-meet-at-the-handoff">Two kernels’ models meet at the handoff</a></h4>
+<p>Linux gives each task a kernel stack and saves user registers there in <code>pt_regs</code>. No kernel call remains suspended while the task runs in user mode. <strong>In the prototype, kernelet tasks share a carrier’s Linux stack. Each task keeps <code>execute</code> suspended on its own kernelet stack and stores user registers in a separate <code>UserContext</code>.</strong> Each syscall copies registers between these representations and resumes the suspended call chain to reach the kernel proper.</p>
+<p><strong>The resumption steps take 9.7 ns; register copying and adjacent hook checks take about 9 ns.</strong> These two groups of steps total about <strong>18.7 ns</strong>. They do not isolate the full cost of adapting the two execution models.</p>
+<p><img src="2026-10-31-reduce-syscall-overhead-models.png" alt="A Linux thread beside the prototype’s carrier, while the program runs in user mode"></p>
+<p><em>A Linux thread (a) and the prototype’s carrier (b) during user execution. <strong>Red numbers mark the two costs below: resuming calls (1) and copying registers (2).</strong></em></p>
+<ol>
+<li><strong>Resuming the suspended call: steps 5 and 6a, 9.7 ns.</strong> Each system call resumes <code>user_run</code> on the kernelet stack. Control returns through <code>execute</code> to the kernel proper, which checks the return reason (<a href="#appendix-the-prototypes-mechanisms">Appendix</a>, <code>execute</code> and Two stacks). These steps execute 13 instructions. The stack switch itself costs little.</li>
+<li><strong>Copying the registers: steps 3 and 11, about 9 ns.</strong> The hook copies 18 registers from Linux’s <code>pt_regs</code> to the kernelet’s <code>UserContext</code>, then copies them back before returning to user mode. These copies and the hook’s checks execute 95 instructions in about 30 cycles.</li>
+</ol>
+<h4 id="other-costs-and-engineering-optimizations"><a class="header" href="#other-costs-and-engineering-optimizations">Other costs and engineering optimizations</a></h4>
+<ul>
+<li><strong>Address-space checks (step 10, 22.9 ns).</strong> On each return, the prototype looks up the requested address space, takes and drops a reference, and compares it with the current space. The benchmark has one task, so its address space does not change. This design moves the switch to <code>vm_activate</code> and defers cleanup that can sleep, removing this work from the return path.</li>
+<li><strong>Event ordering (part of step 8).</strong> <code>user_run</code> publishes <code>KLET_USER</code>, then checks for pending virtual interrupts. A full memory barrier (<code>lock addl</code>) orders these steps. This design sets Linux’s notification flag for each virtual interrupt in any carrier state, removing the check and barrier from <code>user_run</code>.</li>
+<li><strong>Build settings (steps 6b and 7a).</strong> The prototype builds the image as a shared library. Calls between crates then go through the global offset table, and integer-overflow checks stay on. The <code>release-lto</code> profile makes a position-independent executable with direct calls and no overflow checks.</li>
+<li><strong>Service-table call (step 7b, 7.3 ns).</strong> The image permits only relative relocations and no imported symbols (<a href="../the-endovisor-uapi.html">The endovisor UAPI</a>). The kernelet therefore calls <code>user_run</code> through a service table, with two dependent loads and an indirect jump. This design keeps this call.</li>
+<li><strong>The mirror and watch timer.</strong> This design keeps both; their optimization is outside its scope.</li>
+</ul>
+<h2 id="proposed-change"><a class="header" href="#proposed-change">Proposed change</a></h2>
+<h3 id="design-overview"><a class="header" href="#design-overview">Design overview</a></h3>
+<p><img src="2026-10-31-reduce-syscall-overhead-paths.png" alt="One system call through the prototype and through this design, step by step"></p>
+<p><em>One system call through the prototype (a) and this design (b). Steps on the same row do the same job. <strong>This design removes the red steps from the system-call path.</strong> The blue box lists work that runs only on a task switch, an address-space change, a virtual interrupt, or vCPU startup.</em></p>
+<h3 id="the-kernelet-user-task"><a class="header" href="#the-kernelet-user-task">The kernelet user task</a></h3>
+<p><img src="2026-10-31-reduce-syscall-overhead-task.png" alt="What a user task holds, in the prototype and in this design"></p>
+<p><em><strong>Stacks and saved user registers</strong> in the prototype (a) and this design (b). The blue arrows show a later switch from A to B.</em></p>
+<p><strong>A carrier keeps its own Linux stack, and each task has its own kernelet stack.</strong> On entry from user mode, Linux saves the current user task’s registers in <code>pt_regs</code> at the top of the carrier’s Linux stack. The kernelet runs each task’s code on that task’s kernelet stack.</p>
+<p><strong>While a user task stays current on the carrier, its registers stay in <code>pt_regs</code>.</strong> The handler accesses them through a handle borrowed from vOSTD. For a system call, exception or kernel event without a task switch, <strong>vOSTD copies no registers at the handoff</strong>. This removes the two copies in item 2.</p>
+<p><strong>When another user task needs <code>pt_regs</code></strong>, vOSTD saves the previous task’s registers at the top of that task’s kernelet stack. It then copies the incoming task’s registers from its save area into <code>pt_regs</code> before that task’s code continues. A kernel task has no user registers, so vOSTD saves or installs nothing for it.</p>
+<h3 id="the-vostd-interface"><a class="header" href="#the-vostd-interface">The vOSTD interface</a></h3>
+<p>In the prototype, the kernel proper calls <code>execute</code>, which stays suspended on the kernelet stack while user code runs. In this design, <strong>vOSTD controls user execution and calls the kernel proper’s event callbacks.</strong> The handler returns before the task re-enters user mode. vOSTD can change the path between user mode and the handler without changing the handler.</p>
+<p><strong>Each user task holds its handler in its data.</strong> The kernel proper implements <code>UserEventHandler</code> for its thread type, such as Asterinas’s <code>Thread</code>. Each user task stores an <code>Arc</code> of that type as its data. Callbacks borrow the current task’s handler; for Asterinas, <code>self</code> is <code>&amp;Thread</code>. vOSTD also passes <code>&amp;CurrentTask</code>, the only way to access the task’s local data.</p>
+<p><em>Proposed: vOSTD’s interface for user events.</em></p>
+<pre><code class="language-rust">/// The type of the user tasks' data: each user task's data is an `Arc` of
+/// this type. vOSTD calls these methods on the current task's data.
+pub trait UserEventHandler: Send + Sync + 'static {
+    /// Called once on the new task, before its first entry into user mode.
+    fn init(&amp;self, task: &amp;CurrentTask, user: &amp;mut UserMode) {}
+    /// Handles one event of the current task; returns when done. It may sleep
+    /// or be preempted.
+    fn handle(&amp;self, event: UserEvent, task: &amp;CurrentTask, user: &amp;mut UserMode);
+    /// Asked before every return to user mode: whether the task ends.
+    fn should_exit(&amp;self, task: &amp;CurrentTask, user: &amp;UserMode) -&gt; bool;
+    /// Returns true if a virtual interrupt received in user mode left work
+    /// for the kernel proper. Otherwise, vOSTD skips `handle`.
+    fn has_kernel_event(&amp;self, task: &amp;CurrentTask, user: &amp;UserMode) -&gt; bool { false }
+    /// Called with virtual interrupts masked just before user mode, to load
+    /// the task's floating-point and segment state.
+    fn pre_user_run(&amp;self, task: &amp;CurrentTask, user: &amp;UserMode, guard: &amp;DisabledLocalIrqGuard) {}
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UserEvent { Syscall, Exception, KernelEvent }</code></pre>
+<p>The kernel proper marks its handler implementation with <code>#[ostd::user_event_handler]</code>, which <strong>exports six symbols for vOSTD to use</strong>.</p>
+<div class="background">
+<p><strong>Rust: <code>TypeId</code>.</strong> A <code>TypeId</code> identifies a concrete Rust type. vOSTD stores task data as a <code>Box&lt;dyn Any + Send + Sync&gt;</code> and queries the value’s type ID through <code>Any</code>. It compares this ID with the handler’s exported ID without knowing the handler type. <code>data.as_ref().type_id()</code> identifies the stored value; <code>data.type_id()</code> identifies the box itself. See the <a href="https://doc.rust-lang.org/std/any/index.html#smart-pointers-and-dyn-any">Rust documentation on smart pointers and <code>Any</code></a>.</p>
+</div>
+
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Generated symbol</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>__ostd_user_data_type_id</code></td><td>Return the <code>TypeId</code> of <code>Arc&lt;Thread&gt;</code> for the <code>Thread</code> implementation.</td></tr>
+<tr><td><code>__ostd_user_init</code></td><td>Call <code>init</code> once on the new task, before its first entry into user mode.</td></tr>
+<tr><td><code>__ostd_user_handle</code></td><td>Call <code>handle</code> for a system call, an exception or a kernel event.</td></tr>
+<tr><td><code>__ostd_user_should_exit</code></td><td>Call <code>should_exit</code> before a return to user mode.</td></tr>
+<tr><td><code>__ostd_user_has_kernel_event</code></td><td>Check whether a kernel event needs <code>handle</code>.</td></tr>
+<tr><td><code>__ostd_user_pre_user_run</code></td><td>Call <code>pre_user_run</code> with virtual interrupts masked before user mode.</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TaskOptions::new_user(context)</code> takes initial user register values from <code>context</code>; <code>.data(value)</code> supplies the handler state. <strong>Before a user task can run, <code>build</code> compares the final data value’s <code>TypeId</code> with the ID returned by <code>__ostd_user_data_type_id</code>.</strong> For <code>Thread</code>, the value must be an <code>Arc&lt;Thread&gt;</code>; missing or mismatched data causes <code>build</code> to return <code>Error::InvalidArgs</code>. <code>spawn</code> calls <code>build</code> and propagates this error. <code>build</code> writes the initial registers to the save area at the top of the new task’s kernelet stack. On the first switch, vOSTD installs these registers in the carrier’s <code>pt_regs</code> and calls <code>init</code> on the new task before entering user mode. Objects needed across events remain in task data or local data.</p>
+<p><strong>Each callback borrows the current task and a <code>UserMode</code> handle from vOSTD.</strong> vOSTD creates the handle and lends it for the callback’s duration. The handle provides access to the task’s registers in the carrier’s <code>pt_regs</code> and its exception state. <code>UserMode</code> is neither <code>Send</code> nor <code>Sync</code>. Through <code>UserContext</code>, the kernel proper can update user registers while the segment fields and privileged flag bits remain fixed.</p>
+<p>A callback may sleep while another user task runs on the same carrier and reuses its <code>pt_regs</code>. A <code>&amp;mut</code> reference held across sleep would conflict with accesses by the switch path and the other task. Restoring the values before resumption would not remove this conflict. <strong>The callback therefore borrows a <code>UserContext</code> on its own kernelet stack, without borrowing <code>pt_regs</code>.</strong> Its methods read and write fields through raw pointers to the frame, without creating references to it. The kernel proper calls the same methods as before.</p>
+<p><strong>A switched-out task does not execute its callback or access registers through its handle.</strong> The task resumes on the same vCPU, and the handle keeps the same <code>pt_regs</code> address. If another user task took ownership of <code>pt_regs</code>, vOSTD restores the suspended task’s registers from its stack save area before resuming the callback. The callback then accesses its own task’s registers through the same handle.</p>
+<h4 id="porting-a-kernel-proper"><a class="header" href="#porting-a-kernel-proper">Porting a kernel proper</a></h4>
+<p><strong>The kernel proper replaces its <code>execute</code> loop with callbacks.</strong> Event handling moves to <code>handle</code>, the exit check to <code>should_exit</code>, and one-time setup on the new task to <code>init</code>. Objects that the loop created once and reused, such as the process reference, become task data. Each thread holds a strong process reference that callbacks borrow, avoiding reference-count updates on each event. <strong>This creates a reference cycle, because the process also holds its tasks.</strong> The reaper breaks the cycle by removing the main thread from the process’s task set. References that keep the thread alive can delay process destruction, so cleanup must run earlier. Process exit cancels the timers, and the reaper sends the pidfd’s hang-up event.</p>
+<p><em>Proposed: Asterinas’s user thread from <code>create_new_user_task</code>, written against the handler. The wait while the process is stopped and the panic catching are omitted.</em></p>
+<pre><code class="language-rust">/// Borrows the state that the thread and its task hold.
+fn context&lt;'a&gt;(thread: &amp;'a Thread, task: &amp;'a CurrentTask) -&gt; Context&lt;'a&gt; {
+    let posix_thread = thread.as_posix_thread().unwrap();
+    Context {
+        process: posix_thread.process_ref(),                // held by the thread, as in Linux
+        thread_local: task.as_thread_local().unwrap(),
+        posix_thread,
+        thread,
+        task,
+    }
+}
+
+#[ostd::user_event_handler]
+impl UserEventHandler for Thread {
+    fn init(&amp;self, task: &amp;CurrentTask, _: &amp;mut UserMode) {  // was before the loop
+        let ctx = context(self, task);
+        let child_tid_ptr = ctx.thread_local.set_child_tid().get();
+        if is_userspace_vaddr(child_tid_ptr) {
+            let _ = current_userspace!().write_val(child_tid_ptr, &amp;ctx.posix_thread.tid());
+        }
+        if ctx.posix_thread.tid() == FIRST_POSIX_TID {
+            crate::init::on_first_process_startup(&amp;ctx);
+        }
+    }
+    fn handle(&amp;self, event: UserEvent, task: &amp;CurrentTask, user: &amp;mut UserMode) {
+        let ctx = context(self, task);
+        let exception = user.take_exception();
+        let user_ctx = user.context_mut();
+        match event {
+            UserEvent::Exception =&gt; {
+                ctx.thread_local.set_orig_syscall_ret(None);
+                handle_exception(&amp;ctx, user_ctx, exception.unwrap())
+            }
+            UserEvent::Syscall =&gt; {
+                ctx.thread_local.set_orig_syscall_ret(Some(user_ctx.syscall_ret()));
+                let res = ctx.posix_thread.ptrace_may_stop_on_syscall(&amp;ctx, user_ctx);
+                if !matches!(res, PtraceStopResult::Interrupted) {
+                    handle_syscall(&amp;ctx, user_ctx);
+                    ctx.posix_thread.ptrace_may_stop_on_syscall(&amp;ctx, user_ctx);
+                }
+            }
+            UserEvent::KernelEvent =&gt; {
+                ctx.thread_local.set_orig_syscall_ret(None);
+            }
+        }
+        if ctx.thread.is_exited() {
+            return;                                         // the loop's check before signals
+        }
+        handle_pending_signal(user_ctx, &amp;ctx);
+    }
+    fn should_exit(&amp;self, _: &amp;CurrentTask, _: &amp;UserMode) -&gt; bool {
+        self.is_exited()                                    // the loop's exit check
+    }
+    fn has_kernel_event(&amp;self, task: &amp;CurrentTask, _: &amp;UserMode) -&gt; bool {
+        context(self, task).has_pending()                   // was a hook of `execute`
+    }
+    fn pre_user_run(&amp;self, task: &amp;CurrentTask, _: &amp;UserMode, guard: &amp;DisabledLocalIrqGuard) {
+        let thread_local = task.as_thread_local().unwrap();
+        thread_local.supp_user_context().before_user_exec(guard);   // was a hook of `execute`
+    }
+}
+
+TaskOptions::new_user(user_ctx)
+    .data(thread)                                           // an `Arc&lt;Thread&gt;`
+    .local_data(thread_local)
+    .spawn()
+    .unwrap();</code></pre>
+<h3 id="the-handoff-protocol"><a class="header" href="#the-handoff-protocol">The handoff protocol</a></h3>
+<p><strong>An event enters the kernelet through a Linux hook and leaves through a new Linux entry point.</strong> The kernelet never returns to the hook.</p>
+<h4 id="in-from-the-hook-to-the-handler"><a class="header" href="#in-from-the-hook-to-the-handler">In: from the hook to the handler</a></h4>
+<p>The syscall hook masks virtual interrupts, switches to the current task’s kernelet stack, and enters vOSTD with the event type. vOSTD reads the current task and event state from the vCPU record. <strong>Virtual interrupts stay masked until these reads finish</strong>, preventing another task’s events from overwriting the record before vOSTD reads it. vOSTD then unmasks virtual interrupts and calls the kernel proper’s handler. For a kernel event, vOSTD calls the handler only if <code>has_kernel_event</code> returns true. The resume hook uses the same path for exceptions and virtual interrupts.</p>
+<h4 id="out-from-the-handler-to-user-mode"><a class="header" href="#out-from-the-handler-to-user-mode">Out: from the handler to user mode</a></h4>
+<p><em>Proposed, simplified: vOSTD’s entry for a user event.</em></p>
+<pre><code class="language-rust">extern "C" fn user_event_entry(raw_event: u64) -&gt; ! {
+    let event = UserEvent::from_raw(raw_event);
+    // The hook entered with virtual interrupts masked:
+    // no task switch can happen before these reads.
+    let task = current_task();
+    let data = task.data().as_ref()
+        as *const (dyn core::any::Any + Send + Sync) as *const ();
+    let mut user = UserMode::for_current_carrier(); // also takes the exception, if any
+    unmask_virtual_interrupts();
+    // SAFETY: `build` checked this user task's data type. The data cannot
+    // be replaced, and the current task keeps it alive during these calls.
+    let should_exit = unsafe {
+        if event != UserEvent::KernelEvent || __ostd_user_has_kernel_event(data, &amp;task, &amp;user) {
+            __ostd_user_handle(data, event, &amp;task, &amp;mut user);
+        }
+        __ostd_user_should_exit(data, &amp;task, &amp;user)
+    };
+    if should_exit {
+        exit_current_task();
+    }
+    assert_no_guard_held();                     // a guard kept alive with mem::forget
+    preempt_if_wanted();                        // the scheduler's chance before user mode
+    let guard = mask_virtual_interrupts();
+    // SAFETY: The same task and checked data remain alive after rescheduling.
+    unsafe { __ostd_user_pre_user_run(data, &amp;task, &amp;user, &amp;guard) };
+    user_run()                                  // never returns
+}</code></pre>
+<p>After the handler returns, vOSTD completes the checks and callbacks above, then calls <code>user_run</code>. Virtual interrupts remain masked after <code>pre_user_run</code>. The endovisor unmasks them before invoking Linux’s return-to-user path. <strong><code>user_run</code> leaves through <code>kernelet_return_to_user</code>, which starts a call chain on the carrier’s Linux stack below the saved <code>pt_regs</code>.</strong> Linux runs its exit work on this chain and returns to user mode.</p>
+<h3 id="task-switch"><a class="header" href="#task-switch">Task switch</a></h3>
+<p><strong>Each vCPU records which user task owns its carrier’s <code>pt_regs</code>.</strong> vOSTD copies registers only when switching to a user task other than the owner. It saves the owner’s registers in that task’s save area, installs the incoming task’s registers, and records the new owner. Switches to kernel tasks or back to the owner copy nothing.</p>
+<p>vOSTD copies registers in <code>after_switching_to</code>, on the incoming task’s stack with virtual interrupts masked. The copies finish <strong>before the task’s own code continues</strong>, so the task finds its registers in <code>pt_regs</code>.</p>
+<ul>
+<li><strong>First run.</strong> <code>build</code> allocates the task’s kernelet stack and writes the initial registers to its save area. The first switch installs these registers in the carrier’s <code>pt_regs</code> before <code>init</code> runs. A vCPU without an owner has nothing to save.</li>
+<li><strong>Owner exit.</strong> The exiting owner’s registers are no longer needed. With virtual interrupts masked, <code>exit_current</code> clears the owner record and removes the task from the run queue. The task cannot run again, preventing the owner record from referring to its freed stack.</li>
+</ul>
+<p><strong>A task stays on the vCPU where it first runs.</strong> Asterinas’s scheduler has no load balancing. Its <code>select_cpu</code> chooses a CPU by load for a new thread and otherwise returns the thread’s last CPU. This design therefore keeps tasks on their vCPUs.</p>
+<p>Three parts of this design rely on the rule:</p>
+<ul>
+<li><strong>Lazy saving.</strong> A switched-out task’s registers may still be in its vCPU’s <code>pt_regs</code>.</li>
+<li><strong>Sleeping callbacks.</strong> A callback may keep its <code>UserContext</code> borrow while sleeping. The stored address still identifies the same carrier’s <code>pt_regs</code>.</li>
+<li><strong>vCPU lookups.</strong> vOSTD assumes that a task stays on the same vCPU between finding its record and using it.</li>
+</ul>
+<p>Every scheduler used with vOSTD must keep each task on the vCPU where it first runs. Load balancing would require saving a task’s registers from its old carrier’s <code>pt_regs</code> and making vCPU lookups safe across migration.</p>
+<h3 id="invariants"><a class="header" href="#invariants">Invariants</a></h3>
+<ul>
+<li><strong>Handler data.</strong> Each user task keeps an <code>Arc</code> of the registered handler type alive throughout its callbacks. <code>build</code> checks the type; safe APIs cannot replace the data afterwards.</li>
+<li><strong>Register owner.</strong> While a user task runs, in the kernel or in user mode, it owns its vCPU’s <code>pt_regs</code> (<a href="#task-switch">Task switch</a>).</li>
+<li><strong>No reference to <code>pt_regs</code>.</strong> Neither the kernel proper nor vOSTD creates a Rust reference to the carrier’s <code>pt_regs</code> (<a href="#the-vostd-interface">The vOSTD interface</a>).</li>
+<li><strong>vCPU binding.</strong> Every scheduler must keep each task on the vCPU where it first runs.</li>
+<li><strong>Return state.</strong> vOSTD’s register writes keep segment fields and privileged flag bits fixed. The endovisor sets <code>orig_ax</code> to -1 before Linux’s exit work (<a href="#implementation-and-integration">Implementation and integration</a>).</li>
+<li><strong>Handler return.</strong> The handler returns before its task enters user mode.</li>
+<li><strong>Masked entry.</strong> vOSTD reads the current task and the event state with virtual interrupts masked (<a href="#in-from-the-hook-to-the-handler">In</a>).</li>
+<li><strong>Services.</strong> vOSTD does not switch tasks while a service runs.</li>
+</ul>
+<h2 id="alternatives-and-tradeoffs"><a class="header" href="#alternatives-and-tradeoffs">Alternatives and tradeoffs</a></h2>
+<h3 id="one-linux-task-per-kernelet-task"><a class="header" href="#one-linux-task-per-kernelet-task">One Linux task per kernelet task</a></h3>
+<p>Each kernelet task has a separate Linux task, Linux stack and <code>pt_regs</code>.</p>
+<ul>
+<li>Gain: <strong>No register copy at a task switch, and no shared Linux stack.</strong></li>
+<li>Cost: <strong>A kernelet task switch becomes a Linux sleep and wakeup.</strong> Linux’s scheduler decides when the woken task runs. Each sandbox needs one Linux task per tenant thread.</li>
+</ul>
+<h3 id="per-task-linux-stacks"><a class="header" href="#per-task-linux-stacks">Per-task Linux stacks</a></h3>
+<p>Each user task has its own Linux stack, where Linux saves user registers in <code>pt_regs</code> and <code>UserContext</code> accesses them in place. On a switch to a user task, the endovisor installs that task’s Linux stack as the carrier’s by replacing <code>task_struct.stack</code> and the stack top.</p>
+<ul>
+<li>Gain: <strong>A system call copies no registers and takes 63.5 ns</strong>, 5.8 ns more than native <code>getpid</code> (<a href="#validation-and-evidence">Validation and evidence</a>). Task switches also copy no registers, and tasks may move between vCPUs.</li>
+<li>Cost: <strong>It breaks Linux’s stack-lifetime invariant, requires invasive changes, and uses more memory.</strong> Linux requires a fixed kernel stack throughout each task’s life to locate <code>pt_regs</code>, check stack bounds and walk the stack. Each Linux stack takes 16 KiB.</li>
+</ul>
+<h3 id="switcher-at-ia32_lstar"><a class="header" href="#switcher-at-ia32_lstar">Switcher at <code>IA32_LSTAR</code></a></h3>
+<p><a href="https://ranger.uta.edu/~jrao/papers/sosp23.pdf">PVM</a> (Huang et al., SOSP 2023) runs secure-container guests in hardware ring 3 inside a leased cloud VM. <strong>It points <code>IA32_LSTAR</code> at a short assembly switcher in the host kernel. A guest <code>syscall</code> then reaches the guest kernel without the hypervisor’s exit handler.</strong> PVM calls this a <em>direct switch</em>.</p>
+<div class="background">
+<p><strong>x86: <code>IA32_LSTAR</code>.</strong> This model-specific register stores the entry address for 64-bit system calls. <strong>When user code executes <code>syscall</code>, the processor enters ring 0 at this address.</strong> The kernel sets the register with the privileged <code>wrmsr</code> instruction, normally once at boot.</p>
+</div>
+
+<p>For kernelets, <code>IA32_LSTAR</code> could point to a switcher while a carrier runs, letting its <code>syscall</code> skip Linux’s system-call entry.</p>
+<p><img src="2026-10-31-reduce-syscall-overhead-pvm.png" alt="One system call under PVM’s direct switch and under this design. Numbers mark each change between ring 3 and ring 0"></p>
+<p><em>One system call under PVM’s direct switch and under this design. Numbers mark each change between ring 3 and ring 0.</em></p>
+<ul>
+<li>Gain: <strong>Linux’s system-call entry code stays unchanged, and ordinary tasks continue to use it.</strong></li>
+<li>Cost: <strong>The switcher must redo the required work of Linux’s entry and exit code.</strong> It skips seccomp, ptrace, audit and syscall tracing for carrier calls. Each switch to or from a carrier writes <code>IA32_LSTAR</code>. If Linux runs in a VM whose hypervisor traps this write, it causes a VM exit.</li>
+</ul>
+<h3 id="switcher-in-linuxs-entry-code"><a class="header" href="#switcher-in-linuxs-entry-code">Switcher in Linux’s entry code</a></h3>
+<p>After <code>entry_SYSCALL_64</code> saves the registers, new assembly code checks the current task’s syscall work bits before Linux’s C entry code runs. <strong>If only the kernelet’s bit is set, the code jumps to the switcher.</strong> Otherwise Linux takes its C path, where enabled checks such as seccomp and ptrace run before the kernelet hook.</p>
+<ul>
+<li>Gain: <strong>A carrier with only the kernelet’s work bit set skips Linux’s C entry code.</strong> Switches to and from carriers do not write <code>IA32_LSTAR</code>, avoiding the VM exits caused by that write.</li>
+<li>Cost: <strong>Every task runs two extra loads, a comparison and a branch on each system call.</strong> The switcher must redo the required work of Linux’s C entry and exit code.</li>
+</ul>
+<p><img src="2026-10-31-reduce-syscall-overhead-chain.png" alt="One system call, step by step. Each bar shows the Linux steps that a position skips on the way in"></p>
+<p><em>One system call, step by step. Positions 1 and 2 are the two switchers above; position 3 is this design’s hook. Each bar shows the Linux steps that a position skips on the way in.</em></p>
+<p><strong>This design keeps the hook in <code>syscall_trace_enter</code>, after user dispatch, ptrace and seccomp.</strong> Linux runs its enabled checks before the hook, its entry assembly stays unchanged, and no switch writes <code>IA32_LSTAR</code>. Keeping Linux’s C entry code and exit work means this position skips the least Linux code of the three. Both switchers must reproduce required work, such as enabling interrupts and checking pending work, across Linux versions and configurations. An earlier trace without the mirror measured about 20 ns across Linux’s entry, hook call and exit work. The switcher in Linux’s entry code would retain part of this work; <strong>its net saving is not measured</strong>.</p>
+<h2 id="implementation-and-integration"><a class="header" href="#implementation-and-integration">Implementation and integration</a></h2>
+<h3 id="linux"><a class="header" href="#linux">Linux</a></h3>
+<ul>
+<li><strong>Add <code>kernelet_return_to_user</code>.</strong> It completes the exit work from the carrier’s last entry, then uses the same checks as <code>do_syscall_64</code> to choose SYSRET or IRET. After a task switch, this work can belong to another task’s system call. The checks select IRET if the installed registers do not permit SYSRET.</li>
+</ul>
+<h3 id="endovisor"><a class="header" href="#endovisor">Endovisor</a></h3>
+<ul>
+<li><strong>Event entry.</strong> The hook masks virtual interrupts, switches to the current task’s kernelet stack below its save area, and never returns. This replaces <code>klet_switch</code>. On syscall entry, the hook sets <code>regs-&gt;ax = regs-&gt;orig_ax</code> so the kernel proper can read the syscall number through <code>UserContext::rax()</code>.</li>
+<li><strong>Services.</strong> A service runs on the carrier’s Linux stack and returns to its call site on the kernelet stack. The endovisor delivers no upcall during a service, so vOSTD does not switch tasks.</li>
+<li><strong>Address of <code>pt_regs</code>.</strong> The endovisor publishes the address of the carrier’s <code>pt_regs</code> in the vCPU record.</li>
+<li><strong>Reset of <code>orig_ax</code>.</strong> Before each return to user mode, the endovisor sets <code>orig_ax</code> to -1. Otherwise, a value of <code>rax</code> from <code>rt_sigreturn</code> or another task could look like a restart code.</li>
+</ul>
+<div class="background">
+<p><strong>Linux: <code>orig_ax</code> and system-call restart.</strong> Linux stores the syscall number in the <code>orig_ax</code> field of <code>pt_regs</code>, or -1 for an interrupt or exception. Linux may restart a call if a signal is pending, <code>orig_ax</code> differs from -1, and <code>rax</code> holds a restart code such as <code>-ERESTARTSYS</code>. Before returning to user mode, it puts the call number back in <code>rax</code> and moves <code>rip</code> back over the <code>syscall</code> instruction.</p>
+</div>
+
+<h3 id="vostd"><a class="header" href="#vostd">vOSTD</a></h3>
+<ul>
+<li><strong>Handler entry points.</strong> The macro emits the <a href="#the-vostd-interface">six functions</a> in the kernel proper with <code>#[unsafe(no_mangle)]</code> and the Rust ABI. The five callback entries take the task’s data address as <code>*const ()</code>, then the trait arguments except <code>self</code>. For <code>Thread</code>, each borrows <code>&amp;Arc&lt;Thread&gt;</code> and calls the method with <code>thread.as_ref()</code>, without cloning the <code>Arc</code> or creating <code>&amp;mut Thread</code>. Each image must define one registration.</li>
+<li><strong><code>UserContext</code> with two forms.</strong> <code>Owned</code> holds independent register values from <code>UserContext::default()</code> for initialization or <code>clone()</code> for a snapshot. <code>build</code> stores the initial values as <code>RawUserRegs</code> in the task’s stack save area. <code>Frame</code> is the handle that <code>context_mut</code> lends to a callback. On first run or event entry, <code>UserMode</code> gets the carrier’s <code>pt_regs</code> address from the vCPU record. <strong>Task switching copies registers between the save area and <code>pt_regs</code>; the handle’s form and address stay unchanged.</strong> <code>Frame</code> methods read and write through raw pointers and return values, without creating references to <code>pt_regs</code>. <code>general_regs</code> and <code>general_regs_mut</code> return objects containing copies; references into these objects point to the copies. The mutable object borrows its parent <code>UserContext</code> until it writes the copy back on drop.</li>
+<li><strong>No <code>Send</code> or <code>Sync</code>.</strong> <code>UserContext</code> implements neither trait. Asterinas creates and uses each context within one task, so it does not need <code>Send</code>. Task <code>data</code>, <code>local_data</code> and entry closures require <code>Send</code>, which prevents them from storing or transferring a <code>UserContext</code>.</li>
+<li><strong>Replaced context.</strong> If <code>init</code> or <code>handle</code> replaces the borrowed <code>UserContext</code> with an owned one, vOSTD installs those registers in the current task’s <code>pt_regs</code> after the callback returns. The same field restrictions apply as for other context writes.</li>
+<li><strong>Save area and owner.</strong> Each user task reserves a <code>pt_regs</code>-sized save area at the top of its kernelet stack. The first entry and every event entry start below it. Each vCPU records its <code>pt_regs</code> owner. <code>after_switching_to</code> copies registers when the owner changes; with virtual interrupts masked, <code>exit_current</code> clears an exiting owner’s record and removes the task from the run queue.</li>
+<li><strong>Default scheduler.</strong> vOSTD’s FIFO scheduler records the vCPU where a task first runs and wakes the task there.</li>
+<li><strong>Fixed fields.</strong> vOSTD keeps segment fields and privileged flag bits fixed on every user-register write, in both <code>UserContext</code> forms and when installing a task’s registers. This includes <code>general_regs_mut</code> writeback and replacement with an owned context. <code>set_rflags</code> keeps only <code>RFLAGS_USER</code> bits: those Linux lets a debugger set, plus <code>ID</code>. It always sets <code>IF</code> and bit 1.</li>
+</ul>
+<div class="background">
+<p><strong>x86: user-mode return state.</strong> <code>CS</code> selects the code segment, <code>SS</code> selects the stack segment, and <code>RFLAGS</code> contains status and control bits. This design fixes the following values for return to 64-bit user mode:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th style="text-align: right">Fixed value</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>CS</code></td><td style="text-align: right"><code>0x33</code></td><td>Select the 64-bit user code segment.</td></tr>
+<tr><td><code>SS</code></td><td style="text-align: right"><code>0x2b</code></td><td>Select the user stack segment; <code>RSP</code> supplies the stack address.</td></tr>
+<tr><td><code>RFLAGS.IF</code></td><td style="text-align: right"><code>1</code></td><td>Allow maskable hardware interrupts in user mode.</td></tr>
+<tr><td><code>RFLAGS.IOPL</code></td><td style="text-align: right"><code>0</code></td><td>Prevent the kernel proper from raising user I/O privileges.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The segment values and flag definitions come from Linux v6.12’s <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/asm/segment.h">segment header</a> and <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/uapi/asm/processor-flags.h">flags header</a>.</p>
+</div>
+
+<p><em>Proposed: <code>UserContext::set_rflags</code> for owned registers and the carrier frame.</em></p>
+<pre><code class="language-rust">/// Sets rflags: only the bits a user program may hold are taken, and the
+/// interrupt flag and bit 1 are always set.
+#[inline(always)]
+pub fn set_rflags(&amp;mut self, rflags: usize) {
+    let value = (rflags &amp; RFLAGS_USER) | RFLAGS_FIXED;
+    match &amp;mut self.storage {
+        ContextStorage::Owned(regs) =&gt; regs.rflags = value,
+        // SAFETY: The current task owns this live carrier frame.
+        // This write does not create a reference to the frame.
+        ContextStorage::Frame(frame) =&gt; unsafe {
+            core::ptr::addr_of_mut!((**frame).rflags).write(value)
+        },
+    }
+}</code></pre>
+<p>For example, <code>set_rflags(0)</code> stores <code>0x202</code>, with <code>IF</code> and bit 1 set. <code>set_rflags(3 &lt;&lt; 12)</code> also stores <code>0x202</code>: the requested <code>IOPL = 3</code> is cleared.</p>
+<p><strong>Update the Accepted Design chapters listed under Affected chapters together with the corresponding prototype changes.</strong></p>
+<h2 id="validation-and-evidence"><a class="header" href="#validation-and-evidence">Validation and evidence</a></h2>
+<p><strong>We measured this design and <a href="#per-task-linux-stacks">per-task Linux stacks</a> in one run, with the same Linux configuration.</strong> Both share the handler and the return path. A QEMU/KVM guest runs patched Linux 6.12 with two vCPUs pinned to separate host cores. The kernelet uses one vCPU and one user task, and its handler returns a constant. Each configuration boots five times in shuffled order.</p>
+<h3 id="the-time-of-one-system-call"><a class="header" href="#the-time-of-one-system-call">The time of one system call</a></h3>
+<p><strong>The table reports the mean of the five per-boot averages; range gives the smallest and largest.</strong> Each ratio uses the native time on that design’s Linux build. The prototype’s row comes from another run.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th style="text-align: right">Time (ns)</th><th style="text-align: right">Range (ns)</th><th style="text-align: right">Ratio to native</th></tr>
+</thead>
+<tbody>
+<tr><td>Native <code>getpid</code></td><td style="text-align: right">57.5</td><td style="text-align: right">57.3–57.8</td><td style="text-align: right">1.00</td></tr>
+<tr><td>The prototype</td><td style="text-align: right">125.1</td><td style="text-align: right">123.9–125.9</td><td style="text-align: right">2.22</td></tr>
+<tr><td>Per-task Linux stacks</td><td style="text-align: right">63.5</td><td style="text-align: right">63.1–63.8</td><td style="text-align: right">1.10</td></tr>
+<tr><td>This design</td><td style="text-align: right">63.7</td><td style="text-align: right">62.7–65.6</td><td style="text-align: right">1.11</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>This design and per-task Linux stacks take the same time; their ranges overlap.</strong> The times include Linux’s own entry and exit work, which this proposal does not change.</p>
+<h3 id="functional-checks"><a class="header" href="#functional-checks">Functional checks</a></h3>
+<p><strong>On the final implementation of this design, system calls and task scheduling work correctly.</strong></p>
+<ul>
+<li><strong>System calls.</strong> Handlers received the expected arguments; user tasks received the expected results and retained their other general registers, including after a handler slept.</li>
+<li><strong>Scheduling.</strong> Several user tasks shared a vCPU, blocked, woke and switched through kernel tasks without losing their saved registers. Each resumed on its original vCPU.</li>
+</ul>
+<h2 id="open-questions"><a class="header" href="#open-questions">Open questions</a></h2>
+<ul>
+<li><strong>Floating-point and segment-base state across task switches.</strong> <code>pt_regs</code> holds only general registers. Linux keeps FPU registers and FS and GS bases in the CPU. It saves them only on carrier switches or, for the FPU, when kernel code uses it. During kernelet execution, a task’s FPU state can therefore be in the CPU or the carrier’s <code>thread.fpu</code>. Task switches must coordinate with Linux to save and load this state. Linux marks saved FPU state with <code>TIF_NEED_FPU_LOAD</code> and reloads it before user mode.</li>
+</ul>
+<h2 id="decision-and-follow-up"><a class="header" href="#decision-and-follow-up">Decision and follow-up</a></h2>
+<p>Pending review.</p>
+<h2 id="appendix-the-prototypes-mechanisms"><a class="header" href="#appendix-the-prototypes-mechanisms">Appendix: the prototype’s mechanisms</a></h2>
+<p>A tenant system call uses these prototype mechanisms.</p>
+<ul>
+<li>
+<p><strong>Kernelet.</strong> The tenant’s kernel, linked into one image: the <strong>kernel proper</strong>, written in safe Rust, and <strong>vOSTD</strong>, which provides OSTD’s interface on Linux.</p>
+</li>
+<li>
+<p><strong>Carrier.</strong> A Linux task that runs one virtual CPU of the kernelet. The tenant program runs on it in user mode (<a href="../carriers.html">Carriers</a>).</p>
+</li>
+<li>
+<p><strong>Endovisor.</strong> The Linux module that serves kernelets. The syscall hook and every <code>klet_*</code> function in the figure belong to it.</p>
+</li>
+<li>
+<p><strong>Syscall hook.</strong> Our Linux patch adds this hook after seccomp in the system-call entry. Linux calls it for each carrier syscall. The hook passes the call to the kernelet, and Linux skips its own system-call table (<a href="../carrier-hooks.html">Carrier hooks and patch overview</a>).</p>
+</li>
+<li>
+<p><strong><code>execute</code>.</strong> OSTD’s interface for running user code, called in a loop by the kernel proper. <code>execute</code> enters user mode and returns on a system call, exception, or event for the kernel proper. The kernel proper handles the event and calls <code>execute</code> again (<a href="../into-user-mode-and-back.html">Into user mode and back</a>). The hundred-line kernel uses this loop:</p>
+<p><em>Simplified from <code>poc/kernels/hello/src/lib.rs</code>: <code>create_user_task</code>.</em></p>
+<pre><code class="language-rust">let mut user_mode = UserMode::new(create_user_context());
+loop {
+    let return_reason = user_mode.execute(&amp;DummyUserHooks);
+    let user_context = user_mode.context_mut();
+    if ReturnReason::UserSyscall == return_reason {
+        handle_syscall(user_context, &amp;vm_space);
+    }
+}</code></pre>
+</li>
+<li>
+<p><strong>Two stacks.</strong> A task’s Linux kernel stack is empty on return to user mode. <code>execute</code> returns on a system call, exception or kernel event; its frames remain on the task’s kernelet stack while the program runs. <code>klet_switch</code> switches between the hook’s kernel-mode context on the carrier’s Linux stack and the current task’s context on its kernelet stack. The hook waits while the kernelet runs; the task waits inside <code>execute</code> while the user program runs (<a href="../two-stacks.html">Two stacks</a>).</p>
+</li>
+<li>
+<p><strong><code>UserContext</code>.</strong> The kernelet’s copy of a task’s user registers. On kernel entry, Linux saves them in <code>pt_regs</code> at the top of the carrier’s Linux stack. The hook copies them into the task’s <code>UserContext</code> and back before returning to user mode (<a href="../into-user-mode-and-back.html">Into user mode and back</a>).</p>
+</li>
+<li>
+<p><strong>Service table.</strong> The kernelet image imports no host symbols. It calls the endovisor only through a function-pointer table received at startup. The <code>user_run</code> entry enters user mode (<a href="../the-kernelet-abi.html">The kernelet ABI</a>).</p>
+</li>
+<li>
+<p><strong>Virtual CPU record.</strong> One shared record per virtual CPU, holding pending virtual interrupts and the address space last activated with <code>vm_activate</code>. Each tenant process has its own address space, a Linux <code>mm</code>. The carrier switches to the activated space before returning to user mode (<a href="../tasks-and-virtual-cpus.html">Tasks and virtual CPUs</a>, <a href="../tenant-memory-on-linux-page-tables.html">Tenant memory on Linux’s page tables</a>).</p>
+</li>
+<li>
+<p><strong>Virtual interrupts.</strong> A kernelet timer tick or request from another virtual CPU. The endovisor sets a pending bit, then checks whether the carrier is in or entering user mode and notifies Linux if so. Before checking pending events, <code>user_run</code> publishes <code>KLET_USER</code>. Memory barriers order both sequences, so an interrupt raised during this handoff is either seen by <code>user_run</code> or causes a Linux notification. Linux clears the notification flag before calling the resume hook, preserving notifications raised during the hook (<a href="../virtual-interrupts.html">Virtual interrupts</a>).</p>
+</li>
+<li>
+<p><strong>The mirror and watch timer.</strong> The prototype uses these mechanisms to coordinate with Linux’s scheduler; the timer also delivers virtual timer ticks. Their implementation is described in <a href="../sharing-a-processor-politely.html">Sharing a processor politely</a>.</p>
+</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../design/proposals/template.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../design/proposals/2026-11-08-typed-io.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../design/proposals/template.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../design/proposals/2026-11-08-typed-io.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../assets/mermaid-eefea253.min.js"></script>
+        <script src="../../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

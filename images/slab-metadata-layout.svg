@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 720 604" role="img" aria-label="Following Frame.ptr through MetaSlotDesc to LinuxPage. A stores metadata inline. B and C each point to a 32-byte slot on B.">
+<style>
+svg{display:block;width:100%;--paper:var(--background,white);--text:var(--foreground,#27272a);--line:color-mix(in srgb,var(--text) 21%,var(--paper));font:15px "Open Sans", "DejaVu Sans", sans-serif;fill:var(--text)}
+text{dominant-baseline:central;text-anchor:middle}
+.start{text-anchor:start}
+.end{text-anchor:end}
+.bold{font-weight:650}
+.title{font-size:17px;font-weight:700}
+.code{font-family:"DejaVu Sans Mono", monospace;font-size:14.5px}
+.small{font-size:13.5px}
+.muted{fill:color-mix(in srgb,var(--text) 70%,var(--paper))}
+.blue{--tone:#336ce2}
+.teal{--tone:#079e7c}
+.bar{fill:var(--tone)}
+.ink{fill:color-mix(in srgb,var(--tone) 65%,var(--text))}
+.tint{fill:color-mix(in srgb,var(--tone) 7%,var(--paper));stroke:var(--line)}
+.hi{fill:color-mix(in srgb,var(--tone) 15%,var(--paper));stroke:var(--tone)}
+.box{fill:var(--paper);stroke:var(--line)}
+.edge{fill:none;stroke:var(--line)}
+.wire{stroke:var(--tone);fill:none;stroke-width:2.3}
+.dashed{fill:none;stroke:var(--text);stroke-opacity:.6;stroke-width:1.7;stroke-dasharray:4 5}
+.tiny{font-size:12.5px}
+.row{font-size:14px;font-weight:650}
+.id{font-size:18px;font-weight:700}
+.tag{font-size:13px;font-weight:600}
+.smallcode{font-family:"DejaVu Sans Mono", monospace;font-size:13px}
+</style>
+<metadata>block-beta
+columns 3
+FA["Frame.ptr"] FB["UniqueFrame.ptr"] FC["UniqueFrame.ptr"]
+DA["slot[A].page"] DB["slot[B].page"] DC["slot[C].page"]
+LA["LinuxPage: CachePageMeta"] LB["LinuxPage: Word 4"] LC["LinuxPage: Word 4"]
+A["Page A"] B["Page B"] C["Page C"]
+space S0["Slot 0: B"] space
+space S1["Slot 1: C"] space
+FA --&gt; DA
+FB --&gt; DB
+FC --&gt; DC
+DA --&gt; LA
+DB --&gt; LB
+DC --&gt; LC
+LA -.- A
+LB -.- B
+LC -.- C
+LB --&gt; S0
+LC --&gt; S1
+</metadata>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="8" height="8" fill="var(--text)" opacity=".035"/>
+<path d="M0 0V8" class="edge" opacity=".5"/>
+</pattern>
+<marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path class="blue bar" d="M0 0L10 5L0 10L2.5 5Z"/>
+</marker>
+</defs>
+<text x="3" y="75" class="start row">Asterinas</text>
+<text x="3" y="94" class="start muted small">Frame handles</text>
+<text x="3" y="148" class="start row">Sandbox</text>
+<text x="3" y="167" class="start muted smallcode">MetaSlotDesc[]</text>
+<text x="3" y="244" class="start row">Linux</text>
+<text x="3" y="263" class="start muted small">vmemmap</text>
+<text x="3" y="372" class="start row">Sandbox</text>
+<text x="3" y="391" class="start muted small">4 KiB pages</text>
+<g transform="translate(125,0)">
+<text x="79" y="17" class="id">Page A</text>
+<text x="79" y="40" class="muted small">Page cache</text>
+<rect width="158" y="63" height="40" class="box"/>
+<text x="79" y="83" class="code bold blue ink">Frame.ptr</text>
+<circle cx="79" cy="103" r="3.2" class="blue bar"/>
+<path d="M79 103V134" class="blue wire" marker-end="url(#arr)"/>
+<rect width="158" y="136" height="40" class="blue tint"/>
+<text x="79" y="156" class="code blue ink bold">slot[A].page</text>
+<circle cx="79" cy="176" r="3.2" class="blue bar"/>
+<path d="M79 176V207" class="blue wire" marker-end="url(#arr)"/>
+<rect width="158" y="209" height="88" class="blue tint"/>
+<text x="79" y="228" class="code bold">LinuxPage</text>
+<rect x="8" width="142" y="246" height="42" class="teal hi"/>
+<text x="79" y="258" class="tiny muted">Words 3–4 · Inline</text>
+<text x="79" y="276" class="teal ink bold code">CachePageMeta</text>
+<path d="M79 297v64" class="dashed"/>
+<circle cx="79" cy="297" r="2.8" class="muted"/>
+<circle cx="79" cy="361" r="2.8" class="muted"/>
+<rect y="361" width="158" height="193" class="teal tint"/>
+<text x="79" y="381" class="bold smallcode teal ink">Page A</text>
+<path class="edge" d="M0 401H158"/>
+</g>
+<g transform="translate(317,0)">
+<text x="103" y="17" class="id">Page B</text>
+<text x="103" y="40" class="muted small">Metadata slab</text>
+<rect width="206" y="63" height="40" class="box"/>
+<text x="103" y="83" class="code bold blue ink">UniqueFrame.ptr</text>
+<circle cx="103" cy="103" r="3.2" class="blue bar"/>
+<path d="M103 103V134" class="blue wire" marker-end="url(#arr)"/>
+<rect width="206" y="136" height="40" class="blue tint"/>
+<text x="103" y="156" class="code blue ink bold">slot[B].page</text>
+<circle cx="103" cy="176" r="3.2" class="blue bar"/>
+<path d="M103 176V207" class="blue wire" marker-end="url(#arr)"/>
+<rect width="206" y="209" height="88" class="blue tint"/>
+<text x="103" y="228" class="code bold">LinuxPage</text>
+<rect x="8" width="190" y="246" height="42" class="blue hi"/>
+<text x="103" y="258" class="tiny muted">Word 4</text>
+<text x="103" y="276" class="blue bold ink small">Pointer</text>
+<path d="M103 297v64" class="dashed"/>
+<circle cx="103" cy="297" r="2.8" class="muted"/>
+<circle cx="103" cy="361" r="2.8" class="muted"/>
+<rect y="361" width="206" height="193" class="teal tint"/>
+<text x="103" y="381" class="bold smallcode teal ink">Page B · Slab&lt;32&gt;</text>
+<path class="edge" d="M0 401H206"/>
+</g>
+<g transform="translate(557,0)">
+<text x="79" y="17" class="id">Page C</text>
+<text x="79" y="40" class="muted small">Heap slab</text>
+<rect width="158" y="63" height="40" class="box"/>
+<text x="79" y="83" class="code bold blue ink">UniqueFrame.ptr</text>
+<circle cx="79" cy="103" r="3.2" class="blue bar"/>
+<path d="M79 103V134" class="blue wire" marker-end="url(#arr)"/>
+<rect width="158" y="136" height="40" class="blue tint"/>
+<text x="79" y="156" class="code blue ink bold">slot[C].page</text>
+<circle cx="79" cy="176" r="3.2" class="blue bar"/>
+<path d="M79 176V207" class="blue wire" marker-end="url(#arr)"/>
+<rect width="158" y="209" height="88" class="blue tint"/>
+<text x="79" y="228" class="code bold">LinuxPage</text>
+<rect x="8" width="142" y="246" height="42" class="blue hi"/>
+<text x="79" y="258" class="tiny muted">Word 4</text>
+<text x="79" y="276" class="blue bold ink small">Pointer</text>
+<path d="M79 297v64" class="dashed"/>
+<circle cx="79" cy="297" r="2.8" class="muted"/>
+<circle cx="79" cy="361" r="2.8" class="muted"/>
+<rect y="361" width="158" height="193" class="teal tint"/>
+<text x="79" y="381" class="smallcode bold teal ink">Page C · Slab&lt;512&gt;</text>
+<path class="edge" d="M0 401H158"/>
+</g>
+<g class="teal">
+<text x="204" y="469" class="bold ink">Cached file data</text>
+<text x="204" y="491" class="muted small">4 KiB</text>
+<rect x="317" y="401" width="206" height="55" class="hi"/>
+<text x="420" y="417" class="bold small ink">Slot 0 · B’s metadata</text>
+<text x="420" y="439" class="smallcode">Link&lt;SlabMeta&lt;32&gt;&gt;</text>
+<rect x="317" y="456" width="206" height="55" class="blue tint"/>
+<text x="420" y="472" class="blue bold small ink">Slot 1 · C’s metadata</text>
+<text x="420" y="494" class="smallcode">Link&lt;SlabMeta&lt;512&gt;&gt;</text>
+<rect x="317" y="511" width="206" height="43" fill="url(#hatch)" stroke="var(--line)"/>
+<text x="420" y="533" class="muted small">Slots 2–127 · Free</text>
+<path d="M557 420.125h158" class="edge"/>
+<path d="M557 439.25h158" class="edge"/>
+<path d="M557 458.375h158" class="edge"/>
+<path d="M557 477.5h158" class="edge"/>
+<path d="M557 496.625h158" class="edge"/>
+<path d="M557 515.75h158" class="edge"/>
+<path d="M557 534.875h158" class="edge"/>
+<text x="570" y="411" class="start smallcode muted">Slot 0</text>
+<text x="703" y="411" class="end smallcode muted">512 B</text>
+<text x="570" y="430.125" class="start smallcode muted">Slot 1</text>
+<text x="703" y="430.125" class="end smallcode muted">512 B</text>
+<text x="570" y="449.25" class="start smallcode muted">Slot 2</text>
+<text x="703" y="449.25" class="end smallcode muted">512 B</text>
+<text x="570" y="468.375" class="start smallcode muted">Slot 3</text>
+<text x="703" y="468.375" class="end smallcode muted">512 B</text>
+<text x="570" y="487.5" class="start smallcode muted">Slot 4</text>
+<text x="703" y="487.5" class="end smallcode muted">512 B</text>
+<text x="570" y="506.625" class="start smallcode muted">Slot 5</text>
+<text x="703" y="506.625" class="end smallcode muted">512 B</text>
+<text x="570" y="525.75" class="start smallcode muted">Slot 6</text>
+<text x="703" y="525.75" class="end smallcode muted">512 B</text>
+<text x="570" y="544.875" class="start smallcode muted">Slot 7</text>
+<text x="703" y="544.875" class="end smallcode muted">512 B</text>
+</g>
+<g class="blue">
+<circle cx="364" cy="288" r="3.3" class="bar"/>
+<path class="wire" marker-end="url(#arr)" d="M364 288V307Q364 317 354 317H310Q300 317 300 327V422Q300 428 306 428H315"/>
+<circle cx="593" cy="288" r="3.3" class="bar"/>
+<path class="wire" marker-end="url(#arr)" d="M593 288V307Q593 317 583 317H550Q540 317 540 327V477Q540 483 534 483H525"/>
+<path class="wire" marker-end="url(#arr)" d="M4 583H40"/>
+<text x="50" y="583" class="start small bold ink">Points to</text>
+</g>
+<path d="M155 583h40" class="dashed"/>
+<text x="204" y="583" class="start small muted bold">Describes</text>
+<text x="715" y="583" class="end small muted">Sandbox Paddr = Host Kernel Vaddr</text>
+</svg>

@@ -1,0 +1,1072 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2026-11-28 Physical memory management in Kernelet - Building Kernelets on Linux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="The accepted design and implementation of kernelets on Linux, with proposals for their evolution">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../assets/book-2e3229af.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-c5eca3cc.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-87da85a5.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Building Kernelets on Linux</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="2026-11-28-physical-memory-management-in-kernelet"><a class="header" href="#2026-11-28-physical-memory-management-in-kernelet">2026-11-28 Physical memory management in Kernelet</a></h1>
+<p><a id="2026-11-28-managing-physical-pages-on-linux"></a>
+<a id="2026-11-28-reusing-linux-page-descriptors-for-vostd-metadata"></a></p>
+<ul>
+<li>Status: Draft</li>
+<li>Author(s): Plucky923</li>
+<li>Discussion: How can Asterinas allocate and recycle memory within a sandbox’s grant and resume on a different set of Linux pages?</li>
+<li>Affected chapters: <a href="../the-kernelet-abi.html#the-grant-and-the-direct-map">The grant and the direct map</a>, <a href="../tenant-memory-on-linux-page-tables.html">Tenant memory on Linux’s page tables</a>, <a href="../what-vostd-adds-on-top.html">What vOSTD adds on top</a>, and <a href="../stopping-a-kernelet.html">Stopping a kernelet</a>.</li>
+<li>Implementation or experiments: We checked the <a href="#how-linux-manages-physical-pages">Linux page descriptors</a> and <a href="#data-frame-metadata">Rust layout</a>. The allocator changes remain a proposal. <a href="#checkpoint-and-restore">Checkpoint and restore</a> remains an open question.</li>
+</ul>
+<h2 id="summary"><a class="header" href="#summary">Summary</a></h2>
+<p>We propose to give Asterinas a <a href="#setting-up-sandbox-physical-memory">contiguous physical address space</a> of a fixed size. Linux can supply host pages at startup or <a href="#on-demand-allocation">on demand</a>. Asterinas manages the free memory, heap and frame references within that space. Linux can supply different pages on <a href="#checkpoint-and-restore">restore</a> without changing the addresses Asterinas uses.</p>
+<p>vOSTD stores frame metadata in <a href="#data-frame-metadata">Linux’s page descriptors</a> and takes any additional storage from the grant itself. Linux manages <a href="#page-table-metadata">page tables</a> separately.</p>
+<h2 id="problem-and-motivation"><a class="header" href="#problem-and-motivation">Problem and motivation</a></h2>
+<p>Linux <a href="../the-kernelet-abi.html#the-grant-and-the-direct-map">grants each sandbox a set of physical pages</a>. We want Asterinas to manage those pages with its own frame and heap allocators, preserving OSTD’s safety guarantees <a href="../the-kernelet-abi.html#three-small-services">without calling Linux for each allocation or release</a>. Using host physical addresses directly creates two problems.</p>
+<p><strong>Allocating memory.</strong> Linux may grant scattered pages. For a pipe’s default 64 KiB buffer, Asterinas asks its frame allocator for <a href="#frameallocator">16 consecutive 4 KiB pages</a>. If the grant contains no such block, allocation fails even when the entire grant is free.</p>
+<p><strong><a href="#checkpoint-and-restore">Checkpoint and restore</a>.</strong> We want Linux to reclaim the grant after a checkpoint. On restore, Linux may supply different pages. Even if we restore the pipe’s contents at the same kernel virtual address, its saved <a href="#segment"><code>Segment</code></a> would still refer to the old host physical addresses.</p>
+<h2 id="how-asterinas-manages-physical-memory"><a class="header" href="#how-asterinas-manages-physical-memory">How Asterinas manages physical memory</a></h2>
+<p>Suppose Asterinas uses host physical addresses for <code>Paddr</code>. Consider a sandbox that receives every other page in a large range, starting with pages 100, 102 and 104. On <a href="#checkpoint-and-restore">restore</a>, Linux places the contents of page 100 on page 300.</p>
+<h3 id="frame"><a class="header" href="#frame">Frame</a></h3>
+<p>A <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/mod.rs#L82-L94"><code>Frame&lt;M&gt;</code></a> holds a reference to a single physical page. It stores a pointer to the page’s <code>MetaSlot</code>, which contains the reference count and metadata of type <code>M</code>.</p>
+<pre><code class="language-rust">#[repr(transparent)]
+pub struct Frame&lt;M: AnyFrameMeta + ?Sized&gt; {
+    ptr: *const MetaSlot,
+    _marker: PhantomData&lt;M&gt;,
+}</code></pre>
+<p>Each <code>Frame</code> identifies its page independently. Asterinas can therefore hold frames for pages 100 and 102 even though page 101 is outside the grant.</p>
+<p>Native OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L25-L37">uses the slot’s array index as the physical page number</a>. Here, <code>meta_base</code> is the kernel virtual address of slot 0.</p>
+<p><em>Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/mod.rs#L235-L239"><code>frame.paddr()</code></a> in pseudocode.</em></p>
+<pre><code class="language-rust">let page_number = (frame.ptr.addr() - meta_base) / size_of::&lt;MetaSlot&gt;();
+let paddr = page_number * PAGE_SIZE;</code></pre>
+<p>If the restored <code>Frame</code> still points to slot 100, <code>frame.paddr()</code> returns <code>100 * PAGE_SIZE</code> even though the data now resides on page 300.</p>
+<p>Does every caller of <code>frame.paddr()</code> need the new host address? Consider a <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/page_cache/cache_page.rs#L69-L81">cached file page</a>.</p>
+<p><strong>Waiting for the page lock.</strong> The file cache calls <code>frame.paddr()</code> directly. It uses the low eight bits of the page number to <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/page_cache/cache_page.rs#L186-L202">select a wait queue</a>.</p>
+<p><em>Native queue selection in pseudocode.</em></p>
+<pre><code class="language-rust">let page_number = frame.paddr() / PAGE_SIZE;
+let queue = &amp;PAGE_WAIT_QUEUES[page_number &amp; 0xff];</code></pre>
+<p>Page number 100 still works after restore as long as <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/page_cache/cache_page.rs#L419-L442">waiters and the thread releasing the lock use the same queue</a>.</p>
+<p><strong>Mapping the page.</strong> The <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/vmar/vm_mapping.rs#L538-L569">fault handler</a> calls <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/vm_space.rs#L364-L378"><code>cursor.map(frame, map_prop)</code></a>. Native OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/vm_space.rs#L705-L712">takes the address from <code>frame.paddr()</code></a> and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/page_table/node/pte_state.rs#L43-L52">encodes it in the page-table entry</a>.</p>
+<p><em>Native page-table entry construction in pseudocode.</em></p>
+<pre><code class="language-rust">let paddr = frame.paddr();
+let pte = make_pte(paddr, map_prop);</code></pre>
+<p>If <code>frame.paddr()</code> still returns <code>100 * PAGE_SIZE</code> after restore, the CPU would access host page 100. The file data is now on page 300.</p>
+<h3 id="segment"><a class="header" href="#segment">Segment</a></h3>
+<p>A <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/segment.rs#L13-L35"><code>Segment&lt;M&gt;</code></a> holds a reference to each page in a contiguous physical address range. It stores only the start and end addresses.</p>
+<pre><code class="language-rust">#[repr(transparent)]
+pub struct Segment&lt;M: AnyFrameMeta + ?Sized&gt; {
+    // Invariant: `range.start &lt; range.end`.
+    range: Range&lt;Paddr&gt;,
+    _marker: core::marker::PhantomData&lt;M&gt;,
+}</code></pre>
+<p>OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/segment.rs#L365-L377">iterates over the frames</a> and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/segment.rs#L52-L69">releases their references</a> by stepping through the range one page at a time.</p>
+<p><em>Address of page <code>i</code> in the segment, in pseudocode. The first page has index 0.</em></p>
+<pre><code class="language-rust">let paddr = segment.range.start + i * PAGE_SIZE;</code></pre>
+<p>For a segment starting at page 100, <code>i = 1</code> gives page 101. A single two-page segment therefore cannot represent host pages 100 and 102 directly.</p>
+<p><strong>Does the pipe need consecutive host pages?</strong> OSTD’s <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/untyped.rs#L76-L103"><code>Segment::writer()</code></a> converts the start of the segment to a kernel virtual address. The <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/util/ring_buffer.rs#L59-L63">pipe writer</a> then advances by a byte offset.</p>
+<p><em>Destination of a pipe write, in pseudocode.</em></p>
+<pre><code class="language-rust">let base = paddr_to_vaddr(segment.range.start);
+let destination = base + offset;</code></pre>
+<p>The pipe needs consecutive kernel virtual addresses to access the bytes. Even if pages 100 and 102 are adjacent in kernel virtual memory, <code>Segment</code> still needs consecutive <code>Paddr</code> values to track their references.</p>
+<p><strong>Scope.</strong> We leave huge pages and DMA outside this proposal. A single <a href="https://github.com/torvalds/linux/blob/v6.12/Documentation/mm/page_tables.rst#L254-L258">2 MiB hardware mapping</a> on x86-64 requires a contiguous, 2 MiB-aligned host physical range. Some DMA transfers <a href="https://github.com/torvalds/linux/blob/v6.12/Documentation/core-api/dma-api.rst#L263-L268">require contiguous host memory</a>. Others can use scattered pages through <a href="https://github.com/torvalds/linux/blob/v6.12/Documentation/core-api/dma-api.rst#L375-L410">scatter-gather lists or an IOMMU</a>.</p>
+<h3 id="frameallocator"><a class="header" href="#frameallocator">FrameAllocator</a></h3>
+<p>Asterinas’s <code>FrameAllocator</code> manages free pages with a buddy allocator and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/cache.rs#L123-L138">caches small blocks on each CPU</a>.</p>
+<p><strong>Fragmentation limits the size of an allocation.</strong> The allocator can <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/pools/mod.rs#L108-L114">manage separate ranges</a>. It <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/set.rs#L36-L54">merges two blocks</a> only when both are free, have the same size and form a buddy pair.</p>
+<p><em>Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/chunk.rs#L187-L198">buddy address calculation</a> in pseudocode. A block of order <code>n</code> contains <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/chunk.rs#L13-L16">2ⁿ pages</a>.</em></p>
+<pre><code class="language-rust">let block_size = (1 &lt;&lt; order) * PAGE_SIZE;
+let buddy_addr = addr ^ block_size;</code></pre>
+<p>Page 100’s buddy is page 101. With only even-numbered pages, no pair can merge. The pipe’s <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/fs/pipe/common.rs#L361-L384">64 KiB buffer</a> needs <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/set.rs#L59-L85">an aligned block of 16 pages</a>, so <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/allocator.rs#L70-L96"><code>alloc_segment(16)</code> fails</a> and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/libs/ring-buffer/src/lib.rs#L91-L104"><code>RingBuffer::new()</code> panics</a>. Even a single-page request can fail because <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/cache.rs#L46-L68">refilling an empty cache requires eight consecutive pages</a>.</p>
+<p><strong>Restore can invalidate saved addresses.</strong> Suppose a CPU <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/cache.rs#L13-L31">caches the address of free page 102</a> before a checkpoint. On restore, Linux supplies a contiguous range starting at page 300. If the cache still holds the old address, a later allocation <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/cache.rs#L50-L53">can return page 102</a>, which lies outside the new grant.</p>
+<p>The same problem arises on the buddy free lists. Each free block stores its <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/chunk.rs#L146-L157">list node in the <code>MetaSlot</code> of its first page</a>. When OSTD removes a node, it <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/linked_list.rs#L283-L291">derives the block’s address from the slot’s position</a>. A saved link to slot 102 would still identify page 102.</p>
+<h3 id="heapallocator"><a class="header" href="#heapallocator">HeapAllocator</a></h3>
+<p>Asterinas’s <code>HeapAllocator</code> divides <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/heap/slab.rs#L95-L117">each slab page into fixed-size slots</a> for small objects. <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/heap-allocator/src/allocator.rs#L292-L304">Large objects</a> require a contiguous <code>Segment</code>. With only even-numbered pages, <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/heap/slot.rs#L82-L100">an 8 KiB allocation fails</a> because it needs two consecutive pages.</p>
+<p><strong>Address stability.</strong> Kernel objects hold pointers to other heap objects. These pointers must still reach the same objects after restore. When freeing an object, OSTD also uses its pointer to recover a physical address.</p>
+<p><em>Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/heap/slot.rs#L125-L128"><code>HeapSlot::paddr()</code></a> in pseudocode.</em></p>
+<pre><code class="language-rust">let paddr = ptr as Vaddr - LINEAR_MAPPING_BASE_VADDR;</code></pre>
+<p>The allocator uses this address to <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/heap-allocator/src/slab_cache.rs#L157-L165">find the slab page</a> or <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/heap/slot.rs#L117-L123">reconstruct the segment</a>. Suppose Linux restores a slab from host page 100 to page 300 at the same kernel virtual address. The saved pointer still reaches the object, but subtracting the same base still yields an address on page 100.</p>
+<h3 id="physical-page-metadata"><a class="header" href="#physical-page-metadata">Physical page metadata</a></h3>
+<p>Native OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L456-L483">allocates an array</a> of <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L75-L122">64-byte <code>MetaSlot</code> entries</a>. It uses the physical page number as the array index. As in <a href="#frame"><code>Frame</code></a>, <code>meta_base</code> is the kernel virtual address of slot 0.</p>
+<p><em>Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L25-L30"><code>frame_to_meta()</code></a> in pseudocode.</em></p>
+<pre><code class="language-rust">let page_number = paddr / PAGE_SIZE;
+let meta_addr = meta_base + page_number * size_of::&lt;MetaSlot&gt;();</code></pre>
+<p><strong>Fragmentation.</strong> The array covers <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L527-L556">the entire address range OSTD tracks</a>, including gaps. If Linux grants every other page, roughly half the slots cover pages outside the grant.</p>
+<p><strong>Address stability.</strong> If Linux restores page 100 to page 300, looking up the new physical address yields slot 300. A saved <a href="#frame"><code>Frame</code></a> or <a href="#frameallocator">free-list link</a> can still point to slot 100. Copying the metadata to slot 300 leaves those pointers unchanged.</p>
+<h2 id="how-linux-manages-physical-pages"><a class="header" href="#how-linux-manages-physical-pages">How Linux manages physical pages</a></h2>
+<p>This design covers ordinary 4 KiB pages on native <a href="https://github.com/torvalds/linux/tree/adc218676eef25575469234709c2d87185ca223a">Linux v6.12</a> x86-64 with four or five paging levels and <code>CONFIG_SPARSEMEM_VMEMMAP=y</code>. It assumes no host extension uses the fields vOSTD borrows. Huge mappings, secondary MMUs and paravirtualized page-table operations such as Xen PV are outside its scope.</p>
+<p>When Linux allocates a 4 KiB physical page to a subsystem, the subsystem can use the entire page for its own data. Linux still needs to track the page’s state and references to determine when it can reclaim the page.</p>
+<p>Linux therefore maintains a separate metadata structure, <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L35-L54"><code>struct page</code></a>, for each physical page.</p>
+<h3 id="locating-physical-page-metadata"><a class="header" href="#locating-physical-page-metadata">Locating physical page metadata</a></h3>
+<div class="background">
+<p><strong>Linux: <code>vmemmap</code> and page frame numbers.</strong> With <code>CONFIG_SPARSEMEM_VMEMMAP</code> enabled, Linux organizes its <code>struct page</code> descriptors into a virtually contiguous array called <a href="https://docs.kernel.org/6.12/mm/memory-model.html#sparsemem"><code>vmemmap</code></a>. Like OSTD’s <a href="#physical-page-metadata"><code>MetaSlot</code> array</a>, <code>vmemmap</code> uses the physical page frame number (PFN) as its index. For 4 KiB pages, <code>paddr &gt;&gt; 12</code> gives the PFN.</p>
+<pre><code class="language-c">#define __pfn_to_page(pfn)	(vmemmap + (pfn))
+#define __page_to_pfn(page)	(unsigned long)((page) - vmemmap)
+</code></pre>
+<p><em>Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/asm-generic/memory_model.h#L34-L38"><code>include/asm-generic/memory_model.h</code></a>.</em></p>
+</div>
+
+<p>If Linux restores the contents of host page 100 to page 300, the new page’s descriptor is at <code>&amp;vmemmap[300]</code>. The saved pointer <code>&amp;vmemmap[100]</code> still identifies the original host page.</p>
+<h3 id="the-64-byte-struct-page"><a class="header" href="#the-64-byte-struct-page">The 64-byte <code>struct page</code></a></h3>
+<p>Different uses of physical pages require different metadata. Linux uses a C <code>union</code> to let page owners reuse the same storage.</p>
+<p>On the x86-64 configurations we examined, this union occupies <strong>40 of the 64 bytes</strong> in <code>struct page</code>. We number its five 8-byte words from 0 to 4.</p>
+<p><em>Selected fields adapted from Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L72-L187"><code>include/linux/mm_types.h</code></a>.</em></p>
+<pre><code class="language-c">struct page {
+	unsigned long flags;
+	union {
+		struct {                               // Page cache and anonymous pages
+			struct list_head lru;          // Words 0 and 1
+			struct address_space *mapping; // Word 2
+			pgoff_t index;                 // Word 3
+			unsigned long private;         // Word 4
+		};
+		struct {                               // Network page pool
+			unsigned long pp_magic;        // Word 0
+			struct page_pool *pp;          // Word 1
+			unsigned long _pp_mapping_pad; // Word 2
+			unsigned long dma_addr;        // Word 3
+			atomic_long_t pp_ref_count;    // Word 4
+		};
+		unsigned long compound_head;           // Word 0
+		struct rcu_head rcu_head;              // Words 0 and 1
+	};
+	union {
+		unsigned int page_type;
+		atomic_t _mapcount;
+	};
+	atomic_t _refcount;
+	unsigned long memcg_data;
+};
+</code></pre>
+<p>The layout below assumes <code>CONFIG_MEMCG=y</code> and <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L183-L219">no additional fields after <code>memcg_data</code></a>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Byte offset</th><th style="text-align: right">Size</th><th>Field</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>+0</code></td><td style="text-align: right">8 B</td><td><code>flags</code></td><td>Page state and memory topology</td></tr>
+<tr><td><code>+8</code></td><td style="text-align: right"><strong>40 B</strong></td><td><strong>Main <code>union</code></strong></td><td><strong>Five 8-byte words whose meaning depends on the page’s role</strong></td></tr>
+<tr><td><code>+48</code></td><td style="text-align: right">4 B</td><td><code>_mapcount</code> or <code>page_type</code></td><td>Mapping count or page type in the same four bytes</td></tr>
+<tr><td><code>+52</code></td><td style="text-align: right">4 B</td><td><code>_refcount</code></td><td>Linux page references</td></tr>
+<tr><td><code>+56</code></td><td style="text-align: right">8 B</td><td><code>memcg_data</code></td><td>Memory cgroup accounting</td></tr>
+<tr><td></td><td style="text-align: right"><strong>64 B</strong></td><td><strong>Total</strong></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="how-page-owners-reuse-the-same-metadata"><a class="header" href="#how-page-owners-reuse-the-same-metadata">How page owners reuse the same metadata</a></h3>
+<p>Consider Word 3 of the union. The page cache uses it to store a page’s <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L103-L108">index within a file</a>, while the network page pool uses the same eight bytes to store the page’s <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L117-L127">DMA address</a>.</p>
+<p>The meaning of these bytes depends on which subsystem owns the page. Can a page owner freely use all 40 bytes of the union?</p>
+<details>
+<summary>Four Linux layouts at the same offsets, with an example of how Linux finds a PTE lock</summary>
+<p>Some subsystems define fields directly in the <code>struct page</code> union. Others define a separate C structure, or <em>overlay</em>, that interprets the same bytes. The SLUB allocator uses <a href="https://github.com/torvalds/linux/blob/v6.12/mm/slab.h#L51-L106"><code>struct slab</code></a> and the page-table subsystem uses <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L457-L505"><code>struct ptdesc</code></a>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Offset</th><th>Word</th><th><a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L81-L116">Page cache</a></th><th><a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L117-L127">Network <code>page_pool</code></a></th><th>SLUB</th><th>Page table</th></tr>
+</thead>
+<tbody>
+<tr><td><code>+0</code></td><td></td><td><code>flags</code></td><td><code>flags</code></td><td><code>__page_flags</code></td><td><code>__page_flags</code></td></tr>
+<tr><td><code>+8</code></td><td>0</td><td><code>lru.next</code></td><td><code>pp_magic</code></td><td><code>slab_cache</code></td><td><code>_pt_pad_1</code> / <code>pt_list.next</code></td></tr>
+<tr><td><code>+16</code></td><td>1</td><td><code>lru.prev</code></td><td><code>pp</code></td><td><code>slab_list.next</code></td><td><code>pmd_huge_pte</code> / <code>pt_list.prev</code></td></tr>
+<tr><td><code>+24</code></td><td>2</td><td><code>mapping</code></td><td><code>_pp_mapping_pad</code></td><td><code>slab_list.prev</code></td><td><code>__page_mapping</code></td></tr>
+<tr><td><code>+32</code></td><td>3</td><td><code>index</code></td><td><code>dma_addr</code></td><td><code>freelist</code></td><td><code>pt_mm</code> / <code>pt_index</code></td></tr>
+<tr><td><code>+40</code></td><td>4</td><td><code>private</code></td><td><code>pp_ref_count</code></td><td><code>counters</code></td><td><code>ptl</code></td></tr>
+<tr><td><code>+48</code></td><td></td><td><code>_mapcount</code></td><td><code>_mapcount</code></td><td><code>__page_type</code></td><td><code>__page_type</code></td></tr>
+<tr><td><code>+52</code></td><td></td><td><code>_refcount</code></td><td><code>_refcount</code></td><td><code>__page_refcount</code></td><td><code>__page_refcount</code></td></tr>
+<tr><td><code>+56</code></td><td></td><td><code>memcg_data</code></td><td><code>memcg_data</code></td><td><code>obj_exts</code></td><td><code>pt_memcg_data</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>One descriptor, two pointer types.</strong> When Linux knows a page holds a page table, it can use <code>page_ptdesc()</code> to cast the page’s <code>struct page *</code> to a <code>struct ptdesc *</code>. Both pointers address the same descriptor. The cast allocates no memory and copies no fields.</p>
+<pre><code class="language-c">#define page_ptdesc(p)			(_Generic((p),			\
+	const struct page *:		(const struct ptdesc *)(p),	\
+	struct page *:			(struct ptdesc *)(p)))
+</code></pre>
+<p><em>Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L515-L517"><code>page_ptdesc()</code></a>.</em></p>
+<p><code>_Generic</code> selects the cast from the pointer’s C type and preserves <code>const</code>. The caller must establish the page’s role because the macro never reads <code>page_type</code>.</p>
+<p><strong>Finding the PTE lock.</strong> With <a href="https://docs.kernel.org/6.12/mm/split_page_table_lock.html">split PTE locks</a> enabled, Linux uses this conversion to find the lock for a PTE table.</p>
+<pre><code class="language-c">static inline spinlock_t *pte_lockptr(struct mm_struct *mm, pmd_t *pmd)
+{
+	return ptlock_ptr(page_ptdesc(pmd_page(*pmd)));
+}
+</code></pre>
+<p><em>Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L2936-L2939"><code>pte_lockptr()</code></a> with <code>CONFIG_SPLIT_PTE_PTLOCKS</code>.</em></p>
+<p>For a PMD pointing to a PTE table, <code>pmd_page(*pmd)</code> returns the table’s <code>struct page *</code>. After the cast, <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L2906-L2934"><code>ptlock_ptr()</code></a> uses <code>ptdesc-&gt;ptl</code> at offset <code>+40</code> (Word 4). It returns the address of the embedded lock or the stored pointer to a separately allocated lock. The same bytes hold the <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L109-L115">block order</a> in <code>page-&gt;private</code> when the page heads a free buddy block.</p>
+<p><strong>Checking the layout.</strong> Both views must reach the same Linux reference count. For example, <code>TABLE_MATCH(_refcount, __page_refcount)</code> checks at compile time that the two fields have the same offset (<code>+52</code> here). The final assertion checks that the entire overlay fits inside <code>struct page</code>.</p>
+<pre><code class="language-c">#define TABLE_MATCH(pg, pt) \
+    static_assert(offsetof(struct page, pg) == offsetof(struct ptdesc, pt))
+
+TABLE_MATCH(flags, __page_flags);
+TABLE_MATCH(mapping, __page_mapping);
+TABLE_MATCH(index, pt_index);
+TABLE_MATCH(page_type, __page_type);
+TABLE_MATCH(_refcount, __page_refcount);
+
+static_assert(sizeof(struct ptdesc) &lt;= sizeof(struct page));
+</code></pre>
+<p><em>Selected assertions from Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L491-L505"><code>include/linux/mm_types.h</code></a>.</em></p>
+</details>
+<h3 id="what-can-an-alloc_pages-caller-reuse"><a class="header" href="#what-can-an-alloc_pages-caller-reuse">What can an <code>alloc_pages()</code> caller reuse?</a></h3>
+<div class="background">
+<p><strong>Linux: allocating a physical page.</strong> A kernel subsystem can request a single page with <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/gfp.h#L339"><code>alloc_page(gfp)</code></a>, shorthand for <a href="https://github.com/torvalds/linux/blob/v6.12/mm/mempolicy.c#L2320-L2334"><code>alloc_pages(gfp, 0)</code></a>. On success, Linux returns a pointer to the page’s <code>struct page</code>.</p>
+</div>
+
+<p>Consider a private 4 KiB page with no special page type, LRU membership or migration callbacks. Linux <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L42-L47">explicitly allows callers of <code>alloc_pages()</code></a> to reuse the five words in the main union of <code>struct page</code>, subject to two constraints.</p>
+<ul>
+<li><strong>Word 0.</strong> Bit 0 must always remain clear because <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/page-flags.h#L279-L282"><code>PageTail()</code></a> uses it to identify tail pages of compound pages.</li>
+<li><strong>Word 2.</strong> A caller that reuses this word must restore <code>page-&gt;mapping</code> to <code>NULL</code> before freeing the page.</li>
+</ul>
+<details>
+<summary>Original Linux v6.12 comment on reusing the union</summary>
+<pre><code class="language-text"> * If you allocate the page using alloc_pages(), you can use some of the
+ * space in struct page for your own purposes.  The five words in the main
+ * union are available, except for bit 0 of the first word which must be
+ * kept clear.  Many users use this word to store a pointer to an object
+ * which is guaranteed to be aligned.  If you use the same storage as
+ * page-&gt;mapping, you must restore it to NULL before freeing the page.
+</code></pre>
+<p><em>Excerpt from Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L42-L47"><code>include/linux/mm_types.h</code></a>.</em></p>
+</details>
+<details>
+<summary>Why Kernelet leaves the other 24 bytes to Linux</summary>
+<p>Linux still manages the page while the caller owns its contents. Kernelet leaves the following fields to Linux.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th style="text-align: right">Size</th><th>Why Linux needs it</th></tr>
+</thead>
+<tbody>
+<tr><td><code>flags</code></td><td style="text-align: right">8 B</td><td>Tracks <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/page-flags.h#L81-L110">page state</a> and identifies the <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mmzone.h#L1120-L1124">zone</a> to which the <a href="https://github.com/torvalds/linux/blob/v6.12/mm/page_alloc.c#L2676-L2684">allocator returns the page</a>.</td></tr>
+<tr><td><code>_mapcount</code> / <code>page_type</code></td><td style="text-align: right">4 B</td><td>Counts <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L168-L177">user PTEs tracked by reverse mapping</a>. The <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L151-L166">head of a typed folio</a> stores its type here.</td></tr>
+<tr><td><code>_refcount</code></td><td style="text-align: right">4 B</td><td>Keeps the page alive while <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/page_ref.h#L65-L90">Linux references</a> remain. <a href="#page-references-pins-and-driver-mappings">Another CPU can hold the last reference</a>.</td></tr>
+<tr><td><code>memcg_data</code></td><td style="text-align: right">8 B</td><td>With <code>CONFIG_MEMCG</code>, identifies the <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/memcontrol.h#L476-L489">memory cgroup charged for the page</a>. Zero means no charge.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Why can’t the caller borrow these fields and restore them before freeing the page?</strong> With <a href="https://github.com/torvalds/linux/blob/v6.12/fs/proc/Makefile#L35"><code>CONFIG_PROC_PAGE_MONITOR</code></a>, Linux can <a href="https://docs.kernel.org/6.12/admin-guide/mm/pagemap.html">read them by PFN</a> at any time. For example, replacing <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L1239-L1248"><code>_mapcount == -1</code></a> with a private counter initialized to zero would make <code>/proc/kpagecount</code> report one mapping on an unmapped page.</p>
+<pre><code class="language-c">// /proc/kpagecount
+int mapcount = atomic_read(&amp;page-&gt;_mapcount) + 1;
+
+// /proc/kpagecgroup (CONFIG_MEMCG)
+unsigned long memcg_data = READ_ONCE(folio-&gt;memcg_data);
+</code></pre>
+<p><em>Linux v6.12 excerpts. <a href="https://github.com/torvalds/linux/blob/v6.12/fs/proc/page.c#L61-L74"><code>/proc/kpagecount</code></a> reads the <a href="https://github.com/torvalds/linux/blob/v6.12/fs/proc/internal.h#L147-L175">mapping count</a>. <a href="https://github.com/torvalds/linux/blob/v6.12/fs/proc/page.c#L291-L303"><code>/proc/kpagecgroup</code></a> reads the <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/memcontrol.h#L514-L533">accounting field</a> <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memcontrol.c#L247-L274">without taking a page reference</a>.</em></p>
+</details>
+<h3 id="global-pfn-walkers-and-union-constraints"><a class="header" href="#global-pfn-walkers-and-union-constraints">Why leave <code>page-&gt;mapping</code> unused?</a></h3>
+<div class="background">
+<p><strong>Linux: memory compaction.</strong> To make room for a contiguous allocation, Linux scans physical memory for pages it can move. It <a href="https://github.com/torvalds/linux/blob/v6.12/mm/compaction.c#L961-L964">looks up each descriptor by PFN</a>, even for pages with no user mapping.</p>
+</div>
+
+<p>Linux can read Word 2 (<code>page-&gt;mapping</code>) while the sandbox still owns the page. For a page outside the LRU lists, <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/page-flags.h#L703-L707"><code>__PageMovable()</code></a> checks whether the two lowest bits equal <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/page-flags.h#L666-L669"><code>0b10</code></a>.</p>
+<p>Suppose Kernelet stores a counter in Word 2. When it reaches <code>6</code> (<code>0b110</code>), the page passes <a href="https://github.com/torvalds/linux/blob/v6.12/mm/compaction.c#L1077-L1095">Linux’s initial test for migration candidates</a>. Clearing the counter just before returning the page would be too late.</p>
+<p><strong>Observation 1.</strong> Keeping Word 2 <code>NULL</code> throughout the grant leaves Words 0, 1, 3 and 4 for each <a href="#what-can-an-alloc_pages-caller-reuse">private data page</a>, provided Linux leaves those fields inactive. That gives Kernelet <strong>32 bytes with bit 0 of Word 0 reserved</strong>.</p>
+<details>
+<summary>Which other Linux uses of the five words matter?</summary>
+<ul>
+<li><strong>Word 2.</strong> Even with both low bits clear, <a href="https://github.com/torvalds/linux/blob/v6.12/mm/util.c#L844-L860"><code>folio_mapping()</code></a> can return the value as a pointer. Linux’s <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L117-L127">network page pool</a> also leaves this word as padding.</li>
+<li><strong>Words 0 and 1.</strong> Linux must leave <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L147-L149"><code>rcu_head</code></a> inactive. Kernelet <a href="#returning-pages-to-linux">clears the borrowed words before release</a> so Word 0 cannot match <a href="https://github.com/torvalds/linux/blob/v6.12/mm/page_alloc.c#L875-L877"><code>PP_SIGNATURE</code></a> with <code>CONFIG_PAGE_POOL</code> enabled.</li>
+<li><strong>Words 3 and 4.</strong> The page must remain outside the LRU lists and independent of any compound page. Linux must leave <code>PG_private</code>, <code>PG_private_2</code>, <code>PG_swapcache</code>, <code>PG_hwpoison</code> and <code>PGTY_buddy</code> unset.</li>
+</ul>
+</details>
+<h3 id="how-struct-ptdesc-overlays-struct-page"><a class="header" href="#how-struct-ptdesc-overlays-struct-page">Which word can a page table spare?</a></h3>
+<p>For a page table, Linux already uses the same bytes in <code>struct page</code> for <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L437-L456"><code>struct ptdesc</code></a>. Words 0 and 1 can <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/pgtable.c#L96-L101">link page-table roots</a> or <a href="https://github.com/torvalds/linux/blob/v6.12/mm/pgtable-generic.c#L237-L254">hold a callback to free a PTE table</a>. Keeping <a href="#global-pfn-walkers-and-union-constraints">Word 2 <code>NULL</code></a> leaves Words 3 and 4 to consider.</p>
+<div class="background">
+<p><strong>Linux: page-table levels.</strong> A four-level walk starts at the root (PGD) and descends through the PUD (L3) and PMD (L2) to the <a href="2026-11-28-linux-mm-invariants.html#page-table-page-lifecycle-and-locks">PTE table (L1)</a>. Five-level paging adds a separate P4D between the PGD and PUD.</p>
+</div>
+
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Table</th><th>What Linux stores</th><th>Available word</th></tr>
+</thead>
+<tbody>
+<tr><td>Root (PGD)</td><td>Word 3 holds <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/pgtable.c#L116-L144"><code>pt_mm</code></a>, a pointer to the owning address space. The <a href="https://docs.kernel.org/6.12/mm/split_page_table_lock.html">root lock</a> lives in <code>mm_struct</code>.</td><td><strong>Word 4</strong> (<code>+40</code>)</td></tr>
+<tr><td>Separately allocated child (P4D, PUD, PMD or PTE)</td><td>Linux leaves Word 3 unused at each of these levels. With split locking, PMD and PTE tables use Word 4 for <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L476-L483">a lock or a pointer to it</a>.</td><td><strong>Word 3</strong> (<code>+32</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observation 2.</strong> On the <a href="#how-linux-manages-physical-pages">configurations covered here</a>, Kernelet can borrow <strong>one 8-byte word per table</strong>. The physical page determines which word. With four levels, the <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/asm/pgtable.h#L1201-L1207">folded P4D shares the PGD page</a>. Writing to Word 3 there would overwrite <code>pt_mm</code>.</p>
+<details>
+<summary>How Linux lays out the table descriptor</summary>
+<p><a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L515-L517"><code>page_ptdesc()</code></a> changes the pointer type. Both pointers address the <a href="#how-page-owners-reuse-the-same-metadata">same descriptor</a>.</p>
+<p><em>Complete definition from Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L457-L489"><code>include/linux/mm_types.h</code></a>.</em></p>
+<pre><code class="language-c">struct ptdesc {
+	unsigned long __page_flags;
+
+	union {
+		struct rcu_head pt_rcu_head;
+		struct list_head pt_list;
+		struct {
+			unsigned long _pt_pad_1;
+			pgtable_t pmd_huge_pte;
+		};
+	};
+	unsigned long __page_mapping;
+
+	union {
+		pgoff_t pt_index;
+		struct mm_struct *pt_mm;
+		atomic_t pt_frag_refcount;
+	};
+
+	union {
+		unsigned long _pt_pad_2;
+#if ALLOC_SPLIT_PTLOCKS
+		spinlock_t *ptl;
+#else
+		spinlock_t ptl;
+#endif
+	};
+	unsigned int __page_type;
+	atomic_t __page_refcount;
+#ifdef CONFIG_MEMCG
+	unsigned long pt_memcg_data;
+#endif
+};
+</code></pre>
+</details>
+<details>
+<summary>Scope of the Linux v6.12 audit</summary>
+<p>With GCC 13.3, we checked both four-level builds from <code>linux/config.fragment</code> and <code>linux/runkl.config.fragment</code> and a five-level PTI variant of the first. In all three, <code>pgd_alloc()</code> stored <code>pt_mm</code> at <code>+32</code> and <code>pte_alloc_one()</code> accessed the lock or its pointer at <code>+40</code>.</p>
+<p>Both original fragments used classic SPARSEMEM. After enabling <code>CONFIG_SPARSEMEM_VMEMMAP</code>, we confirmed that <code>pfn_to_page()</code> used <code>vmemmap_base + PFN × 64</code> in both builds and in a five-level PTI build with <code>CONFIG_DEBUG_SPINLOCK=y</code>. Concurrent reuse of these fields remains untested.</p>
+<ul>
+<li><strong>Roots.</strong> Linux uses <code>pt_list</code> and <code>pt_mm</code> to synchronize kernel mappings with <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/init_64.c#L189-L210">four</a> or <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/init_64.c#L145-L165">five</a> paging levels. With <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/asm/pgalloc.h#L37-L46">page-table isolation</a>, both roots share Word 4 of the first page’s descriptor. <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/xen/mmu_pv.c#L1401-L1413">Xen PV</a> uses Word 4 for its user PGD pointer and is excluded.</li>
+<li><strong>Child tables.</strong> The <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/include/asm/pgalloc.h#L150-L166">P4D</a>, <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L3135-L3149">PUD</a>, <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L3052-L3073">PMD</a> and <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L2981-L2999">PTE</a> setup and <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/pgtable.c#L53-L91">teardown paths</a> leave Word 3 alone. Its <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L470-L474">other fields</a> serve <a href="https://github.com/torvalds/linux/blob/v6.12/arch/s390/mm/gmap.c#L2072-L2074">s390</a> and <a href="https://github.com/torvalds/linux/blob/v6.12/arch/powerpc/mm/pgtable-frag.c#L74-L90">PowerPC</a>.</li>
+<li><strong>Other readers.</strong> <a href="https://github.com/torvalds/linux/blob/v6.12/mm/debug.c#L70-L80">Page diagnostics</a> can print Word 3 as a numeric index. The x86 <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/mm/init_64.c#L988-L1004">memory hot-remove path</a> uses that index only for reserved pages. This proposal covers ordinary, non-reserved user tables.</li>
+</ul>
+<p>The word is available only after Linux constructs the table. Kernelet must <a href="2026-11-28-linux-mm-invariants.html#removing-mappings-and-reclaiming-page-tables">wait for all users to finish</a> and clear it before returning the page. Recheck field usage whenever the kernel version or configuration changes, even if the offsets stay the same.</p>
+</details>
+<h3 id="page-references-pins-and-driver-mappings"><a class="header" href="#page-references-pins-and-driver-mappings">Can Linux count the sandbox’s frame references?</a></h3>
+<p>Native OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/mod.rs#L259-L275">destroys the metadata and returns the page to the allocator</a> when it drops the last <code>Frame</code> reference. Could vOSTD use Linux’s <code>page-&gt;_refcount</code> to detect that moment?</p>
+<p>Linux holds one reference for the <a href="../the-kernelet-abi.html#the-grant-and-the-direct-map">grant</a>. A <a href="https://github.com/torvalds/linux/blob/v6.12/mm/filemap.c#L1802-L1819">page-cache lookup</a> can also <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L51-L54">take a temporary reference</a>. If vOSTD added its own references to the same counter, two different situations would give the same result.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: right">Grant</th><th style="text-align: right">Linux reader</th><th style="text-align: right">vOSTD <code>Frame</code> references</th><th style="text-align: right"><code>_refcount</code></th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right"><strong>1</strong></td><td style="text-align: right">2</td></tr>
+<tr><td style="text-align: right">1</td><td style="text-align: right">1</td><td style="text-align: right"><strong>0</strong></td><td style="text-align: right">2</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observation 3.</strong> vOSTD needs an <strong>independent reference count</strong> to know when to destroy a frame’s metadata. Before <a href="#recycling-a-data-frame">reusing the frame</a>, it must also ensure that no previous user can still access the data through a mapping, a cached translation, a reference or a pin.</p>
+<details>
+<summary>How can a page-cache lookup reach a page in the grant?</summary>
+<p>A reader finds a page in the cache. Before it takes a reference, Linux evicts the page and reallocates it to the sandbox. The reader can still increment the page’s reference count with <code>folio_try_get()</code>. It then rechecks the cache entry with <code>xas_reload()</code>, discovers the change and drops the temporary reference.</p>
+<pre><code class="language-c">	if (!folio_try_get(folio))
+		goto repeat;
+
+	if (unlikely(folio != xas_reload(&amp;xas))) {
+		folio_put(folio);
+		goto repeat;
+	}
+</code></pre>
+<p><em>Linux v6.12 <a href="https://github.com/torvalds/linux/blob/v6.12/mm/filemap.c#L1839-L1858"><code>filemap_get_entry()</code></a>.</em></p>
+<p>If Linux <a href="#returning-pages-to-linux">releases the grant</a> during this lookup, <a href="https://github.com/torvalds/linux/blob/v6.12/mm/filemap.c#L1814-L1819">the reader can hold the last Linux reference</a>. Its <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L1475-L1479"><code>folio_put()</code></a> then <a href="https://github.com/torvalds/linux/blob/v6.12/mm/swap.c#L97-L113">returns the page to Linux</a> without running a vOSTD destructor.</p>
+</details>
+<details>
+<summary>Why does frame reuse require a separate check?</summary>
+<p>Linux’s network page pool uses <a href="https://github.com/torvalds/linux/blob/v6.12/include/net/page_pool/helpers.h#L223-L230"><code>pp_ref_count</code></a> to count references to page fragments. Even after the <a href="https://github.com/torvalds/linux/blob/v6.12/include/net/page_pool/helpers.h#L305-L324">last fragment returns</a>, the pool <a href="https://github.com/torvalds/linux/blob/v6.12/net/core/page_pool.c#L736-L748">checks for other Linux references</a> before recycling the page.</p>
+<p>A Linux caller that acquired a reference through <a href="https://github.com/torvalds/linux/blob/v6.12/mm/gup.c#L1381-L1397"><code>get_user_pages()</code></a> can still access the page after the mapping disappears, until it releases the reference with <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L1540-L1551"><code>put_page()</code></a>. Similarly, a device can continue accessing a page <a href="https://docs.kernel.org/6.12/core-api/pin_user_pages.html">pinned for DMA</a> after the CPU mapping disappears. The driver must ensure that the device has stopped using the page before <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm.h#L1553-L1562">releasing the pin</a>.</p>
+<p>Linux also supports user mappings that do not hold a page reference. For an ordinary 4 KiB data page other than the shared zero page, <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memory.c#L2219-L2231"><code>vm_insert_page()</code></a> <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memory.c#L2053-L2061">increments both <code>_refcount</code> and <code>_mapcount</code></a>. <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memory.c#L2724-L2738"><code>remap_pfn_range()</code></a> <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memory.c#L2552-L2567">installs a special PTE</a> and increments neither counter.</p>
+<p>With <code>remap_pfn_range()</code>, the <a href="https://github.com/torvalds/linux/blob/v6.12/mm/memory.c#L2703-L2708">page owner must keep the physical page alive</a> for as long as the mapping can be used.</p>
+<p>On Linux v6.12 x86-64, a PTE with <code>_PAGE_SPECIAL</code> set and <code>_PAGE_DEVMAP</code> clear <a href="https://github.com/torvalds/linux/blob/v6.12/mm/gup.c#L2916-L2931">stops <code>gup_fast()</code> before it acquires a reference or pin</a>. The <a href="2026-11-28-linux-mm-invariants.html#reading-and-updating-entries">companion proposal</a> requires these flags on all tenant data mappings.</p>
+</details>
+<h2 id="design-challenges"><a class="header" href="#design-challenges">Design challenges</a></h2>
+<h3 id="design-goals"><a class="header" href="#design-goals">Design goals</a></h3>
+<ol>
+<li><a id="physical-addresses"></a><strong>Contiguity.</strong> Asterinas should be able to allocate a <a href="#frameallocator">64 KiB pipe buffer</a> even when Linux grants scattered pages. For this buffer, <a href="#segment"><code>Segment</code></a> needs a contiguous <code>Paddr</code> range spanning 16 pages. The pipe needs a contiguous kernel virtual range to access the bytes.</li>
+<li><strong>Stability.</strong> Saved <code>Paddr</code> values and kernel pointers must still identify the same allocations after <a href="#checkpoint-and-restore">restore</a>. If Linux restores the contents of host page 100 to page 300, a saved <a href="#frame"><code>Frame</code></a> must now locate the data and metadata for page 300.</li>
+<li><a id="metadata-overhead"></a><strong>Metadata overhead.</strong> Reserving a <a href="#physical-page-metadata">64-byte <code>MetaSlot</code></a> for every 4 KiB page costs 16 MiB per GiB. We want to reduce this cost by reusing the <a href="#global-pfn-walkers-and-union-constraints">space available in Linux’s page descriptors</a>.</li>
+</ol>
+<p><a id="managing-physical-memory-across-two-kernels"></a></p>
+<h3 id="soundness"><a class="header" href="#soundness">Soundness</a></h3>
+<p>vOSTD must <a href="#locating-page-metadata">verify that each data frame belongs to the sandbox</a> before touching its descriptor and preserve every field and bit <a href="#what-can-an-alloc_pages-caller-reuse">Linux relies on</a>.</p>
+<p>Within the grant, vOSTD may <a href="#recycling-a-data-frame">recycle a frame</a> only after all previous users have lost access to it. Linux must be able to <a href="#returning-pages-to-linux">reclaim the entire grant</a> even if a <a href="2026-11-28-linux-mm-invariants.html#sandbox-shutdown">forced shutdown</a> interrupts vOSTD during an allocation.</p>
+<h2 id="proposed-change"><a class="header" href="#proposed-change">Proposed change</a></h2>
+<p>Our design decouples Asterinas’s physical memory view from Linux’s host physical pages through three core mechanisms:</p>
+<ul>
+<li><strong>Contiguous, stable sandbox memory (<code>Sandbox Paddr = Host Kernel Vaddr</code>).</strong> At startup, Linux reserves a contiguous range of kernel virtual addresses for the sandbox. vOSTD uses these addresses as sandbox <code>Paddr</code> values. Linux can map scattered host pages into this range <a href="#on-demand-allocation">as needed</a> and replace them on <a href="#checkpoint-and-restore">restore</a> while keeping the same addresses.</li>
+<li><strong>Lightweight metadata index (<code>MetaSlotDesc[]</code> + Linux <code>struct page</code>).</strong> vOSTD replaces native OSTD’s <strong>64-byte <code>MetaSlot[]</code></strong> (16 MiB per GiB of 4 KiB pages) with an <strong>8-byte <code>MetaSlotDesc[]</code></strong> (<strong>2 MiB per GiB</strong>) reserved at the start of the sandbox’s memory. Once Linux supplies a backing page, its entry points to the page’s Linux <code>struct page</code>, where vOSTD reuses available fields for <a href="#data-frame-metadata">data-frame metadata</a> and draws any overflow storage from the grant itself. Because Linux’s <code>vmemmap</code> maps <code>struct page</code> pointers linearly to host page frame numbers, the same <code>MetaSlotDesc[]</code> also translates sandbox pages to host physical addresses when building hardware page-table entries.</li>
+<li><strong>Clear ownership boundary between the two kernels.</strong> Within the fixed grant, the kernel heap and tenant data share the same pages, vOSTD tracks frame references independently, and out-of-memory requests fail without falling back to the host heap. Linux accounts separately for the loaded image, <a href="#page-table-metadata">page tables</a> and host bookkeeping, and retains ownership of all backing pages so it can reclaim the entire grant independently of Asterinas’s allocator state.</li>
+</ul>
+<figure class="diagram" id="grant-layout">
+<p><a href="../../images/sandbox-memory-layout.png"><img src="../../images/sandbox-memory-layout.png" alt="Each sandbox physical address equals its host kernel virtual address. The 512 sandbox pages occupy scattered host physical pages. Page 0 holds the pointers to their Linux descriptors."></a></p>
+<figcaption><strong>Sandbox page 1.</strong> <code>Sandbox Paddr = Host Kernel Vaddr = base + 4 KiB</code><br>
+<code>Host Paddr = 700 × 4 KiB</code> · <code>slot[1].page = &amp;vmemmap[700]</code></figcaption>
+</figure>
+<p><strong>Stable frame references.</strong> In <a href="#frame">native OSTD</a>, <code>Frame.ptr</code> points to a <code>MetaSlot</code>. In vOSTD, it points to a <code>MetaSlotDesc</code> at a fixed kernel virtual address. For sandbox page 1, <code>frame.ptr</code> stays equal to <code>&amp;slot[1]</code> across <a href="#checkpoint-and-restore">restore</a>. If the host page changes, the endovisor updates <code>slot[1].page</code> before resuming the sandbox.</p>
+<p><em>Proposed vOSTD types. Only the frame metadata module sees the <a href="#data-frame-metadata">private layout of <code>LinuxPage</code></a>.</em></p>
+<pre><code class="language-rust">#[repr(transparent)]
+struct MetaSlotDesc {
+    page: UnsafeCell&lt;*const LinuxPage&gt;,
+}
+
+#[repr(transparent)]
+pub struct Frame&lt;M: AnyFrameMeta + ?Sized&gt; {
+    ptr: *const MetaSlotDesc,
+    _marker: PhantomData&lt;M&gt;,
+}</code></pre>
+<p>The endovisor initializes every slot before vOSTD can read it. For sandbox page 1 in the figure, <code>slot[1].page</code> points to <code>vmemmap[700]</code>. A <a href="https://doc.rust-lang.org/core/ptr/fn.null.html">null pointer</a> (<code>NULL</code>) means Linux has yet to supply a host page.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Native OSTD</th><th>Proposed vOSTD</th></tr>
+</thead>
+<tbody>
+<tr><td>Metadata index array</td><td><code>MetaSlot[]</code> (<strong>64 B</strong> per page)</td><td><code>MetaSlotDesc[]</code> (<strong>8 B</strong> per page)</td></tr>
+<tr><td><code>Frame&lt;M&gt;</code> handle</td><td><code>*const MetaSlot</code></td><td><code>*const MetaSlotDesc</code></td></tr>
+<tr><td>Per-page metadata storage</td><td>Inline in <code>MetaSlot</code></td><td>Reused in Linux <code>struct page</code> (plus external slots when needed)</td></tr>
+<tr><td>Fixed array overhead (4 KiB pages)</td><td><strong>16 MiB</strong> per GiB</td><td><strong>2 MiB</strong> per GiB (reserved from the grant)</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="setting-up-sandbox-physical-memory"><a class="header" href="#setting-up-sandbox-physical-memory">Setting up sandbox physical memory</a></h3>
+<p>Linux reserves the entire sandbox range at <code>base</code>. For each sandbox page <code>i</code> that Linux supplies, it maps the host page at <code>base + i × 4096</code>.</p>
+<p>Each <code>MetaSlotDesc</code> occupies 8 bytes, so one 4 KiB page holds descriptors for 512 pages. In a sandbox with <code>N</code> pages, the array occupies the first <code>ceil(N / 512)</code> pages. vOSTD gives the remaining range to <code>FrameAllocator</code>, excluding any pages already in use at boot.</p>
+<p>The endovisor maps the array pages first and records their own <code>struct page</code> pointers in the array. It uses this array to <a href="#returning-pages-to-linux">reclaim the pages</a>, and vOSTD reads it to <a href="#locating-page-metadata">locate frame metadata</a> and <a href="#translating-addresses-for-hardware-mappings">build page-table entries</a>. This single array replaces the <a href="../the-kernelet-abi.html#the-grant-and-the-direct-map">prototype’s <code>grant_pages[]</code></a>.</p>
+<p>Only the endovisor writes the array. It maps the array read-only for the sandbox and passes <code>base</code> and <code>nr_pages</code> to vOSTD at startup. vOSTD can still update the <a href="#data-frame-metadata">borrowed fields</a> in the Linux descriptors that the pointers identify.</p>
+<p><a href="https://doc.rust-lang.org/core/cell/struct.UnsafeCell.html"><code>UnsafeCell</code></a> allows the endovisor to update the pointer but provides no synchronization. During <a href="#on-demand-allocation">on-demand allocation</a>, the endovisor must exclude concurrent reads of the slot while updating it or synchronize with vOSTD through atomic accesses on both sides.</p>
+<p>The mappings stay in place as frames change hands. A multi-page allocation still needs consecutive free pages in the sandbox range. A load or store needs only the CPU’s ordinary address translation. Physical contiguity here is a property of the sandbox’s memory. It supplies no guarantee for DMA or any interface requiring contiguous host pages. Such requests remain unsupported.</p>
+<h3 id="on-demand-allocation"><a class="header" href="#on-demand-allocation">On-demand allocation</a></h3>
+<p>With a 1 GiB sandbox, Linux can reserve the full address range at startup and initially map just the 2 MiB descriptor array and the pages needed for boot. <code>FrameAllocator</code> can manage the entire remaining range even when most entries in the array are <code>NULL</code>.</p>
+<p><strong>Only the head of a free block needs a host page.</strong> For example, the <a href="#buddy-free-lists">buddy allocator</a> tracks pages 8–15 with one <code>UniqueFrame</code> on page 8. Pages 9–15 can remain unmapped. <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/chunk.rs#L205-L225">Splitting the block in half</a> makes page 12 a new head, so only page 12 may need another host page.</p>
+<p><strong>When does vOSTD ask Linux for a page?</strong> Before claiming a page for a new <code>Frame</code> or <code>UniqueFrame</code>, vOSTD checks <code>slot[i].page</code>. If it is <code>NULL</code>, the endovisor allocates and maps a host page at vOSTD’s request and records its <code>struct page</code> pointer. vOSTD needs that descriptor to store the <a href="#data-frame-metadata">reference count and metadata</a>. A <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/segment.rs#L119-L131"><code>Segment</code></a> requires this check for every page.</p>
+<p>The mapping must be ready before the first access, including <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/allocator.rs#L54-L67">zeroing the page</a>, and remain valid while the frame is live. This lets vOSTD request memory explicitly without a kernel page-fault hook for the sandbox range.</p>
+<h3 id="translating-addresses-for-hardware-mappings"><a class="header" href="#translating-addresses-for-hardware-mappings">Translating addresses for hardware mappings</a></h3>
+<p><strong>Creating a mapping.</strong> The <a href="#frame">fault handler</a> calls <code>cursor.map(frame, map_prop)</code>. For <a href="#proposed-change">sandbox page 1</a>, <code>frame.paddr()</code> returns <code>base + 4 KiB</code>, but the hardware PTE must name host page 700. vOSTD follows <code>frame.ptr</code> to <code>slot[1]</code> and derives the host physical address from <a href="#locating-physical-page-metadata">the position of <code>slot[1].page</code> in <code>vmemmap</code></a>.</p>
+<p><em>Proposed vOSTD pseudocode for a 4 KiB mapping.</em></p>
+<pre><code class="language-rust">let host_paddr: HostPaddr = frame.slot().host_paddr(); // 700 × 4 KiB
+let pte = make_pte(host_paddr, map_prop);</code></pre>
+<p><strong>Changing permissions.</strong> Like <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/page_table/node/entry.rs#L53-L74">OSTD’s <code>Entry::protect()</code></a>, <code>protect_next()</code> reads the address and attributes from the existing PTE. It <a href="2026-11-28-linux-mm-invariants.html#reading-and-updating-entries">writes back the same address with the updated attributes</a>. Making the mapping read-only keeps host page 700 in the PTE, so vOSTD can skip the descriptor lookup.</p>
+<p><strong>Recovering a frame.</strong> During <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/vmar/vmar_impls/fork.rs#L92-L106"><code>fork()</code></a>, Asterinas calls <code>query()</code> on the parent’s mapping so it can map the same frame into the child. To return a <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/vm_space.rs#L596-L604"><code>FrameRef</code></a>, <a href="#frame">native OSTD</a> uses the page number in the PTE as the slot index. In our example, host page number 700 locates <code>vmemmap[700]</code>, but vOSTD needs the sandbox slot <code>&amp;slot[1]</code>.</p>
+<p>We store a back pointer in the Linux descriptor so vOSTD can follow the mapping in either direction.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Operation</th><th>Pointer to follow</th></tr>
+</thead>
+<tbody>
+<tr><td><code>map()</code></td><td><code>slot[1].page</code> points to <code>vmemmap[700]</code>.</td></tr>
+<tr><td><code>query()</code> and <code>unmap()</code></td><td><code>vmemmap[700].back_ptr</code> points to <code>slot[1]</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/vm_space.rs#L373-L377"><code>CursorMut::map()</code></a> accepts only untyped frames (<code>UFrame</code>). Since Linux manages kernel mappings, vOSTD reserves <a href="#data-frame-metadata">8 bytes for the back pointer</a> only in untyped frames. It initializes the pointer when it creates the frame, before the first mapping.</p>
+<h3 id="storing-frame-metadata"><a class="header" href="#storing-frame-metadata">Storing frame metadata</a></h3>
+<p>The metadata vOSTD needs to store depends on who manages the page’s lifetime.</p>
+<ul>
+<li><strong><a href="#data-frame-metadata">Data frames</a>.</strong> vOSTD allocates and <a href="#recycling-a-data-frame">recycles individual frames</a> within the sandbox’s memory. It retains all four fields of OSTD’s <code>MetaSlot</code>.</li>
+<li><strong><a href="#page-table-metadata">Page-table pages</a>.</strong> Linux allocates and reclaims these pages. vOSTD retains only the node metadata needed for page-table traversal and locking.</li>
+</ul>
+<p>On the <a href="#how-linux-manages-physical-pages">audited x86-64 hosts</a>, vOSTD can reuse <a href="#global-pfn-walkers-and-union-constraints"><strong>32 bytes per data frame</strong></a> and <a href="#how-struct-ptdesc-overlays-struct-page"><strong>8 bytes per page-table page</strong></a> in Linux’s page descriptors. The proposed data-frame layout keeps <a href="#data-frame-metadata">bit 0 of Word 0 clear</a> as Linux requires.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th style="text-align: right">Native OSTD</th><th style="text-align: right">vOSTD typed frame</th><th style="text-align: right">vOSTD untyped frame</th><th style="text-align: right">vOSTD page table</th></tr>
+</thead>
+<tbody>
+<tr><td><code>storage</code> (inline)</td><td style="text-align: right">40 B</td><td style="text-align: right">16 B</td><td style="text-align: right">8 B</td><td style="text-align: right">8 B</td></tr>
+<tr><td><code>ref_count</code></td><td style="text-align: right">8 B</td><td style="text-align: right">4 B</td><td style="text-align: right">4 B</td><td style="text-align: right">—</td></tr>
+<tr><td><a href="#data-frame-metadata"><code>vtable_ptr</code></a></td><td style="text-align: right">8 B</td><td style="text-align: right">8 B (bit 1 = 0)</td><td style="text-align: right">8 B (bit 1 = 1)</td><td style="text-align: right">—</td></tr>
+<tr><td><code>in_list</code></td><td style="text-align: right">8 B</td><td style="text-align: right">4 B</td><td style="text-align: right">4 B</td><td style="text-align: right">—</td></tr>
+<tr><td><a href="#translating-addresses-for-hardware-mappings"><code>back_ptr</code></a></td><td style="text-align: right">—</td><td style="text-align: right">—</td><td style="text-align: right">8 B</td><td style="text-align: right">—</td></tr>
+<tr><td><strong>Total</strong></td><td style="text-align: right"><strong>64 B</strong></td><td style="text-align: right"><strong>32 B</strong></td><td style="text-align: right"><strong>32 B</strong></td><td style="text-align: right"><strong>8 B</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Which metadata fits inline?</strong> The back pointer leaves 8 bytes for an untyped frame’s metadata. Anonymous pages use <code>()</code>, and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/kernel/core/src/vm/page_cache/cache_page.rs#L69-L107"><code>CachePageMeta</code></a> fits in those 8 bytes. Typed frames have 16 bytes, but two allocator metadata types exceed that limit.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Allocator</th><th>Metadata type</th><th style="text-align: right">Native size on x86-64</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#buddy-free-lists"><code>FrameAllocator</code></a></td><td><code>Link&lt;FreeHeadMeta&gt;</code></td><td style="text-align: right">24 B</td><td>Track a free block in a buddy free list</td></tr>
+<tr><td><a href="#external-frame-metadata"><code>HeapAllocator</code></a></td><td><code>Link&lt;SlabMeta&lt;N&gt;&gt;</code></td><td style="text-align: right">32 B</td><td>Track a slab page and its available slots</td></tr>
+</tbody>
+</table>
+</div>
+<p>Compile-time checks with the pinned Rust toolchain for <code>x86_64-unknown-none</code> confirmed these sizes for native OSTD, including all nine slab sizes from 8 to 2,048 bytes. A native <code>Link</code> with a zero-sized payload occupies 16 bytes. The proposed vOSTD links still need verification.</p>
+<p>For larger values, vOSTD could store a pointer in <code>struct page</code> and allocate the metadata separately. Where can it allocate that memory before the heap is available?</p>
+<p>Allocating these metadata values from the heap would introduce two circular dependencies.</p>
+<ul>
+<li><strong><code>FrameAllocator</code></strong> needs metadata to manage free blocks before it can supply the heap with its first page.</li>
+<li><strong><code>HeapAllocator</code></strong> needs metadata whenever it creates a new slab. Allocating that metadata from the heap may itself require creating another slab.</li>
+</ul>
+<p>We propose two changes to eliminate these circular dependencies.</p>
+<ul>
+<li><strong><a href="#buddy-free-lists"><code>FrameAllocator</code></a>.</strong> Reduce each free block’s metadata from 24 to 16 bytes so it fits directly in the first page’s <code>struct page</code>.</li>
+<li><strong><a href="#external-frame-metadata">Heap slab metadata</a>.</strong> Use vOSTD’s private <code>FrameMetaAllocator</code> to store slab metadata in dedicated <code>Slab&lt;32&gt;</code> pages obtained directly from <code>FrameAllocator</code>. Following <a href="https://kernelnewbies.org/MatthewWilcox/Memdescs">Matthew Wilcox’s memdesc proposal for Linux</a>, each 4 KiB page reserves its first slot for its own metadata, leaving 127 slots for other pages.</li>
+</ul>
+<h3 id="locating-page-metadata"><a class="header" href="#locating-page-metadata">Locating page metadata</a></h3>
+<p>OSTD needs to locate a page’s metadata in two common situations.</p>
+<ul>
+<li><strong>Given a <code>Frame</code>.</strong> <code>meta()</code> reads the metadata value. <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/mod.rs#L247-L271"><code>clone()</code> and <code>drop()</code></a> update the page’s reference count.</li>
+<li><strong>Given a <code>Paddr</code>.</strong> When <code>FrameAllocator</code> returns a page address, <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/allocator.rs#L54-L59"><code>Frame::from_unused()</code></a> needs the corresponding slot to <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L233-L263">atomically claim the unused page and then initialize its metadata</a>.</li>
+</ul>
+<p>In vOSTD, both paths lead to a <code>MetaSlotDesc</code>. A <code>Frame</code> already points to its slot. Given only a <code>Paddr</code>, vOSTD must first compute the slot’s index.</p>
+<p><strong>Starting from a <code>Frame</code>.</strong> vOSTD can keep OSTD’s <code>Frame::meta()</code> implementation unchanged because the slot locates the value.</p>
+<p><em>Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/mod.rs#L128-L132"><code>Frame::meta()</code></a> in <code>../ostd/src/mm/frame/mod.rs</code>.</em></p>
+<pre><code class="language-rust">/// Gets the metadata of this page.
+pub fn meta(&amp;self) -&gt; &amp;M {
+    // SAFETY: The type is tracked by the type system.
+    unsafe { &amp;*self.slot().as_meta_ptr::&lt;M&gt;() }
+}</code></pre>
+<p>In vOSTD, <code>self.slot()</code> returns the frame’s <code>MetaSlotDesc</code>. Its <code>as_meta_ptr::&lt;M&gt;()</code> method follows <code>page</code> to the Linux descriptor and returns <a href="#data-frame-metadata">the address of the inline value or the pointer to an external record</a>.</p>
+<p><strong>Starting from a <code>Paddr</code>.</strong> vOSTD adapts <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L209-L223"><code>get_slot()</code></a> to reject misaligned addresses, addresses outside the sandbox and addresses in the <a href="#setting-up-sandbox-physical-memory">pages reserved for the array</a>. For a valid address, the page offset from <code>base</code> gives the slot index.</p>
+<p><em>Proposed lookup in pseudocode. The slot slice covers the entire grant.</em></p>
+<pre><code class="language-rust">fn get_slot(&amp;self, pa: Paddr) -&gt; Result&lt;&amp;MetaSlotDesc, GetFrameError&gt; {
+    if !pa.is_multiple_of(PAGE_SIZE) {
+        return Err(GetFrameError::NotAligned);
+    }
+    let offset = pa.checked_sub(self.base).ok_or(GetFrameError::OutOfBound)?;
+    let i = offset / PAGE_SIZE;
+    if i &lt; self.reserved_pages {
+        return Err(GetFrameError::OutOfBound);
+    }
+    self.slots.get(i).ok_or(GetFrameError::OutOfBound)
+}</code></pre>
+<h3 id="data-frame-metadata"><a class="header" href="#data-frame-metadata">Data-frame metadata</a></h3>
+<p>Native OSTD’s <code>vtable_ptr</code>, <code>ref_count</code> and <code>in_list</code> together occupy 24 bytes. Keeping their original sizes would leave only 8 of the <a href="#global-pfn-walkers-and-union-constraints">32 bytes available in <code>struct page</code></a> for <code>storage</code>.</p>
+<p>The <a href="#buddy-free-lists">buddy allocator</a> needs 16 bytes for the <code>prev</code> and <code>next</code> links in each free block’s list node. We therefore reduce <code>ref_count</code> and <code>in_list</code> from <code>AtomicU64</code> to <code>AtomicU32</code>. Both fields now fit in Word 1, leaving Words 3 and 4 for the 16-byte <code>storage</code> field.</p>
+<p><em>Proposed vOSTD layout on x86-64. Offsets are in bytes from the start of Linux’s <code>struct page</code>.</em></p>
+<pre><code class="language-rust">#[repr(transparent)]
+struct TaggedVtablePtr(*const ());
+
+#[repr(C)]
+struct LinuxPage {
+    _flags: UnsafeCell&lt;MaybeUninit&lt;u64&gt;&gt;,                  // +0   Linux flags
+    vtable_ptr: UnsafeCell&lt;MaybeUninit&lt;TaggedVtablePtr&gt;&gt;,  // +8   Word 0
+    ref_count: AtomicU32,                                  // +16  Word 1, low half
+    in_list: AtomicU32,                                    // +20  Word 1, high half
+    _mapping: UnsafeCell&lt;MaybeUninit&lt;u64&gt;&gt;,                // +24  Word 2, Linux mapping
+    storage: UnsafeCell&lt;[MaybeUninit&lt;u8&gt;; 16]&gt;,            // +32  Words 3 and 4
+    _reserved: UnsafeCell&lt;[MaybeUninit&lt;u8&gt;; 16]&gt;,          // +48  Linux fields
+}</code></pre>
+<p>Compile-time checks for <code>x86_64-unknown-none</code> confirmed all seven offsets, an 8-byte <code>TaggedVtablePtr</code> and a 64-byte <code>LinuxPage</code> with 8-byte alignment. The endovisor must also check that <code>storage</code> at <code>+32</code> is 16-byte aligned on the host.</p>
+<p>Linux and vOSTD share each <code>struct page</code>. Even when vOSTD holds a <code>UniqueFrame&lt;M&gt;</code>, Linux may concurrently access its own fields. vOSTD must therefore restrict mutable references to the <a href="#global-pfn-walkers-and-union-constraints">fields it controls</a> and never create an <code>&amp;mut LinuxPage</code>.</p>
+<p><strong>How does vOSTD find the metadata?</strong> Consider a 12-byte value. It fits inside a typed frame’s descriptor. An untyped frame needs Word 4 for the <a href="#translating-addresses-for-hardware-mappings">back pointer</a>, so the same amount of data needs an external slot. A <code>Frame&lt;dyn AnyFrameMeta&gt;</code> must know which layout to use before it can read the value.</p>
+<p>When initializing or replacing metadata, vOSTD records <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/untyped.rs#L42-L67"><code>meta.is_untyped()</code></a> in bit 1 of the vtable pointer. This keeps Word 0 at 8 bytes.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Word 0</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td>Bit 0</td><td>Always zero. Linux <a href="#global-pfn-walkers-and-union-constraints">checks this bit in <code>PageTail()</code></a>.</td></tr>
+<tr><td>Bit 1</td><td><code>0</code> for a typed frame, <code>1</code> for an untyped frame.</td></tr>
+<tr><td>Bits 2–63</td><td>Unchanged bits of the vtable address.</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TaggedVtablePtr::new()</code> requires the original vtable address to be a multiple of 4 so both low bits are free. It checks this before encoding the tag. <code>is_untyped()</code> reads bit 1 directly. <code>vtable()</code> clears it before reconstructing Rust’s <a href="https://doc.rust-lang.org/core/ptr/struct.DynMetadata.html"><code>DynMetadata</code></a>.</p>
+<p>The wrapper uses <a href="https://doc.rust-lang.org/core/primitive.pointer.html#method.map_addr"><code>map_addr()</code></a> to preserve pointer provenance. Conversion between <code>DynMetadata</code> and a raw pointer depends on the pinned compiler’s representation. A standalone x86-64 Linux test recovered the original vtable pointer, size and type with both tags for <code>dyn Any</code> values of 0, 8, 12, 16 and 32 bytes. The kernel’s <code>dyn AnyFrameMeta</code> path remains untested.</p>
+<p><strong>Choosing storage.</strong> The tag selects the row below. The <a href="https://doc.rust-lang.org/core/ptr/struct.DynMetadata.html#method.size_of">metadata size from the decoded vtable</a> determines whether the value fits inline.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Frame</th><th>Inline storage</th><th>Pointer to an <a href="#external-frame-metadata">external slot</a> if needed</th></tr>
+</thead>
+<tbody>
+<tr><td>Typed</td><td>Words 3–4, up to 16 B</td><td>Word 4</td></tr>
+<tr><td>Untyped</td><td>Word 3, up to 8 B</td><td>Word 3</td></tr>
+</tbody>
+</table>
+</div>
+<p>Zero-sized metadata such as <code>()</code> needs only a non-null, suitably aligned pointer when accessed.</p>
+<p><strong>Reference counts.</strong> Linux v6.12 uses a <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/types.h#L175-L177">signed 32-bit <code>atomic_t</code></a> for <a href="https://github.com/torvalds/linux/blob/v6.12/include/linux/mm_types.h#L181"><code>page-&gt;_refcount</code></a>. vOSTD tracks <a href="#page-references-pins-and-driver-mappings">its own references</a> in an unsigned <code>AtomicU32</code>. It limits each frame to 2,147,483,647 simultaneous shared references and retains <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/meta.rs#L308-L319">OSTD’s overflow check</a>.</p>
+<p><strong>List IDs.</strong> Each list <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/linked_list.rs#L201-L219">receives an ID on first use</a> and keeps it as frames enter and leave. With 32-bit IDs and OSTD’s overflow check, vOSTD can issue 2,147,483,646 distinct IDs over the sandbox’s lifetime.</p>
+<p>On a sandbox with 256 CPUs, the proposed allocators need at most <strong>4,669 IDs</strong>. The <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/pools/mod.rs#L24-L52">buddy allocator</a> has 32 global lists and 18 per CPU. The <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/heap-allocator/src/allocator.rs#L101-L109">nine heap slab caches</a> each have <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/heap-allocator/src/slab_cache.rs#L25-L27">three lists</a>. The private <a href="#external-frame-metadata"><code>FrameMetaAllocator</code></a> adds two more lists.</p>
+<details>
+<summary>Reserved values and limits for the two 32-bit fields</summary>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Meaning</th><th>Native OSTD</th><th>Proposed vOSTD</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ref_count</code></td><td>Field type</td><td><code>AtomicU64</code></td><td><code>AtomicU32</code></td></tr>
+<tr><td><code>ref_count</code></td><td>Unused frame</td><td><code>u64::MAX</code></td><td><code>u32::MAX</code></td></tr>
+<tr><td><code>ref_count</code></td><td>Exclusive ownership</td><td><code>u64::MAX - 1</code></td><td><code>u32::MAX - 1</code></td></tr>
+<tr><td><code>ref_count</code></td><td>Initialization or destruction in progress</td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr><td><code>ref_count</code></td><td>Maximum shared references per frame</td><td><code>i64::MAX as u64</code></td><td><code>i32::MAX as u32</code></td></tr>
+<tr><td><code>in_list</code></td><td>Field type</td><td><code>AtomicU64</code></td><td><code>AtomicU32</code></td></tr>
+<tr><td><code>in_list</code></td><td>Frame outside any list</td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr><td><code>in_list</code></td><td>List ID type</td><td><code>u64</code></td><td><code>u32</code></td></tr>
+<tr><td><code>in_list</code></td><td>First ID rejected by <code>lazy_get_id()</code></td><td><code>i64::MAX as u64</code></td><td><code>i32::MAX as u32</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>When the last shared reference drops, <code>ref_count</code> reaches zero. vOSTD marks the frame unused only after destroying its metadata.</p>
+<p><code>lazy_get_id()</code> assigns a unique nonzero ID on first use of each list. It must stop at the new limit before the counter wraps. Reusing a live ID could make the buddy allocator accept a block from a different free list and merge blocks of different orders.</p>
+</details>
+<h3 id="allocating-metadata-without-the-heap"><a class="header" href="#allocating-metadata-without-the-heap">Allocating metadata without the heap</a></h3>
+<p>Both allocators can obtain the storage they need before the heap is available.</p>
+<ol>
+<li><strong><a href="#buddy-free-lists"><code>FrameAllocator</code></a></strong> stores each free block’s list node in the <code>struct page</code> of the block’s first page. This lets it supply physical pages without allocating any additional storage.</li>
+<li><strong><a href="#external-frame-metadata"><code>HeapAllocator</code></a></strong> gets each ordinary slab page from <code>FrameAllocator</code>. vOSTD stores that slab’s metadata in one slot on a dedicated <code>Slab&lt;32&gt;</code> page.</li>
+</ol>
+<p>To create a dedicated <code>Slab&lt;32&gt;</code>, vOSTD takes a 4 KiB page directly from <code>FrameAllocator</code> and writes the slab’s own metadata into the first 32 bytes. The remaining 127 slots can hold metadata for other frames. Creating this slab therefore requires no heap allocation.</p>
+<h4 id="buddy-free-lists"><a class="header" href="#buddy-free-lists">Buddy free lists</a></h4>
+<p>Asterinas’s <code>FrameAllocator</code> uses a buddy allocator to manage free memory. Each free block of order <code>i</code> contains <code>2^i</code> contiguous pages aligned to the block size. Each pool keeps one doubly linked list, <code>lists[i]</code>, for each order.</p>
+<pre class="mermaid">flowchart LR
+    L2["lists[2] · 4 pages"] --&gt; A["A · pages 4–7"]
+    L3["lists[3] · 8 pages"] --&gt; B["B · pages 8–15"]
+    B &lt;--&gt; C["C · pages 32–39"]
+    L4["lists[4] · 16 pages"] --&gt; D["D · pages 64–79"]
+</pre>
+
+<p>In this <a href="#proposed-change">sandbox</a>, page numbers count from <code>base</code>. Blocks B and C each contain eight pages, so both belong to <code>lists[3]</code>.</p>
+<p><strong>Where are the list nodes stored?</strong> Native Asterinas stores one <code>Link&lt;FreeHeadMeta&gt;</code> in the <code>MetaSlot.storage</code> of each free block’s first page. In the diagram, page 8’s slot holds B’s node and page 32’s slot holds C’s node.</p>
+<p><em>Simplified native definitions in <code>../osdk/deps/frame-allocator/src/chunk.rs</code> and <code>../ostd/src/mm/frame/linked_list.rs</code>.</em></p>
+<pre><code class="language-rust">struct FreeHeadMeta {
+    order: BuddyOrder,
+}
+
+struct Link&lt;M&gt; {
+    next: Option&lt;NonNull&lt;Link&lt;M&gt;&gt;&gt;,
+    prev: Option&lt;NonNull&lt;Link&lt;M&gt;&gt;&gt;,
+    meta: M,
+}</code></pre>
+<p>Each node holds two pointers and the block’s order, totaling 24 bytes on x86-64. Before B is allocated, the two nodes contain the following values.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Node field</th><th style="text-align: right">Size</th><th>B (page 8)</th><th>C (page 32)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Link.prev</code></td><td style="text-align: right">8 B</td><td><code>None</code></td><td>B’s node</td></tr>
+<tr><td><code>Link.next</code></td><td style="text-align: right">8 B</td><td>C’s node</td><td><code>None</code></td></tr>
+<tr><td><code>FreeHeadMeta.order</code></td><td style="text-align: right">8 B</td><td>3</td><td>3</td></tr>
+</tbody>
+</table>
+</div>
+<p><em>Native insertion of B before C, in pseudocode. <code>UniqueFrame::from_unused()</code> writes the node into page 8’s existing <code>MetaSlot</code> without allocating heap memory.</em></p>
+<pre><code class="language-rust">let node = Link::new(FreeHeadMeta { order: 3 });
+let head = UniqueFrame::from_unused(base + 8 * PAGE_SIZE, node).unwrap();
+lists[3].push_front(head);</code></pre>
+<p><strong>Checking free pages.</strong> With <a href="#on-demand-allocation">on-demand allocation</a>, a <code>NULL</code> entry means the page cannot be a list node. <code>cursor_mut_at()</code> returns <code>None</code>, and <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/chunk.rs#L159-L173">the allocator’s debug check</a> gets <code>GetFrameError::Unused</code> from <code>Frame::from_in_use()</code>. Neither check allocates a page. The <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/osdk/deps/frame-allocator/src/cache.rs#L24-L31">per-CPU cache</a> can also hold an address without a host page.</p>
+<p><strong>Why can we remove <code>order</code> from the node?</strong> Every block in <code>lists[i]</code> has order <code>i</code>. When the allocator removes B from <code>lists[3]</code>, it knows B has order 3 even if the caller requested a smaller block. Native Asterinas already checks that the stored order matches the index of the list that supplied the block (<code>non_empty</code>).</p>
+<p><em>Excerpt from native <code>BuddySet::alloc_chunk()</code> in <code>../osdk/deps/frame-allocator/src/set.rs</code>.</em></p>
+<pre><code class="language-rust">let head = self.lists[non_empty].pop_front().unwrap();
+debug_assert_eq!(head.meta().order(), non_empty as BuddyOrder);</code></pre>
+<p>While the block is off the list, the allocator needs its order to split it or find its buddy. We propose to keep the order alongside the head page in a temporary <code>FreeChunk</code>. The list index supplies the initial order for a block taken from a list. For newly returned memory, <code>split_to_chunks()</code> supplies each block’s order.</p>
+<p><em>Proposed types and removal from <code>lists[i]</code>, in pseudocode.</em></p>
+<pre><code class="language-rust">struct FreeHeadMeta;
+struct FreeChunk {
+    head: UniqueFrame&lt;Link&lt;FreeHeadMeta&gt;&gt;,
+    order: BuddyOrder,
+}
+
+let head = self.lists[i].pop_front().unwrap();
+let chunk = FreeChunk { head, order: i };</code></pre>
+<p>Splitting or merging updates <code>FreeChunk.order</code>. When the allocator puts the block back into <code>lists[chunk.order]</code>, the list index again records its order. This makes <code>FreeHeadMeta</code> zero-sized and shrinks <code>Link&lt;FreeHeadMeta&gt;</code> from 24 to <a href="#data-frame-metadata">16 bytes</a>, just enough for two <a href="#finding-a-frame-from-a-list">pointers to neighboring frames’ descriptors</a>.</p>
+<p><strong>How does OSTD know which list a block belongs to?</strong> Each free list has its own <code>list_id</code>. OSTD <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/linked_list.rs#L201-L218">assigns a unique, nonzero ID the first time the list needs one</a>. Inserting a block copies that ID into the head page’s <code>in_list</code> field. Removing the block resets <code>in_list</code> to zero.</p>
+<p>Suppose OSTD assigns ID 17 to this pool’s <code>lists[3]</code>. The index 3 tells us the size of each block (eight pages). The ID 17 identifies this particular list. While B and C are both on it, pages 8 and 32 both have <code>in_list = 17</code>. When the allocator removes B, page 8’s <code>in_list</code> becomes 0 and page 32’s stays 17.</p>
+<p><strong>Finding a free buddy.</strong> Suppose pages 40–47 return to this pool as a block of order 3. Before inserting the block into any list, the allocator checks whether it can merge with the block starting at page <code>40 XOR 8 = 32</code>. It calls <code>cursor_mut_at()</code> on <code>lists[3]</code> to compare page 32’s <code>in_list</code> with that list’s ID.</p>
+<p><em>Membership check in native OSTD’s <code>cursor_mut_at()</code> in <code>../ostd/src/mm/frame/linked_list.rs</code>.</em></p>
+<pre><code class="language-rust">let contains = slot.in_list.load(Ordering::Relaxed) == self.lazy_get_id();</code></pre>
+<p>Page 32’s <code>in_list</code> matches the list’s ID, 17. Since only free blocks of order 3 belong to <code>lists[3]</code>, the allocator can merge C with pages 40–47 without reading an <code>order</code> field from C’s node.</p>
+<p><strong>Tracking the order across merges.</strong> Each merge doubles the block size and increments <code>FreeChunk.order</code>. Here, merging C with pages 40–47 produces an order-4 block spanning pages 32–47. If no further merge is possible, the allocator inserts it into <code>lists[4]</code>.</p>
+<p><em>Proposed merge loop in <code>../osdk/deps/frame-allocator/src/set.rs</code>, in pseudocode.</em></p>
+<pre><code class="language-rust">while let Some(buddy) = remove_free_buddy(&amp;chunk) {
+    chunk = chunk.merge_free(buddy); // Increment the order.
+}
+lists[chunk.order].push_front(chunk.head);</code></pre>
+<h4 id="external-frame-metadata"><a class="header" href="#external-frame-metadata">External frame metadata</a></h4>
+<p><strong>How does Asterinas manage a slab?</strong> A <code>Slab&lt;512&gt;</code> divides a 4 KiB page into eight 512-byte slots. Each free slot stores a pointer to the next free slot. <code>SlabMeta</code> tracks the head of this list in <code>free_list</code> and the number of slots currently off the list in <code>nr_allocated</code>.</p>
+<p><em>Native <code>SlabMeta</code> in <code>../ostd/src/mm/heap/slab.rs</code>, with comments and attributes omitted.</em></p>
+<pre><code class="language-rust">pub struct SlabMeta&lt;const SLOT_SIZE: usize&gt; {
+    free_list: SlabSlotList&lt;SLOT_SIZE&gt;,
+    nr_allocated: u16,
+}</code></pre>
+<p><strong>How does Asterinas manage multiple slabs?</strong> For each slot size, <code>HeapAllocator</code> maintains a <code>SlabCache</code> with three doubly linked lists. Each slab’s <code>nr_allocated</code> count determines which list it belongs to.</p>
+<p><em>Native <code>SlabCache</code> in <code>../osdk/deps/heap-allocator/src/slab_cache.rs</code>.</em></p>
+<pre><code class="language-rust">pub(crate) struct SlabCache&lt;const SLOT_SIZE: usize&gt; {
+    empty: LinkedList&lt;SlabMeta&lt;SLOT_SIZE&gt;&gt;,
+    partial: LinkedList&lt;SlabMeta&lt;SLOT_SIZE&gt;&gt;,
+    full: LinkedList&lt;SlabMeta&lt;SLOT_SIZE&gt;&gt;,
+}</code></pre>
+<p>For example, each slab in <code>SlabCache&lt;512&gt;</code> has eight slots.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>List</th><th style="text-align: right"><code>nr_allocated</code></th><th style="text-align: right">Slots left on the slab’s free list</th></tr>
+</thead>
+<tbody>
+<tr><td><code>empty</code></td><td style="text-align: right">0</td><td style="text-align: right">8</td></tr>
+<tr><td><code>partial</code></td><td style="text-align: right">1–7</td><td style="text-align: right"><code>8 - nr_allocated</code></td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">8</td><td style="text-align: right">0</td></tr>
+</tbody>
+</table>
+</div>
+<p>To allocate a slot, <code>SlabCache</code> first looks for a slab on <code>partial</code>, then on <code>empty</code>. If both lists are empty, it allocates a new slab.</p>
+<p><strong>Why does each slab need 32 bytes of metadata?</strong> <code>SlabMeta</code> tracks the free slots within a slab. <code>Link</code> connects the slab to its neighbors on the same <code>SlabCache</code> list.</p>
+<p><em>Native <code>Slab</code> definition in <code>../ostd/src/mm/heap/slab.rs</code>.</em></p>
+<pre><code class="language-rust">pub type Slab&lt;const SLOT_SIZE: usize&gt; = UniqueFrame&lt;Link&lt;SlabMeta&lt;SLOT_SIZE&gt;&gt;&gt;;</code></pre>
+<p>On x86-64, <code>SlabMeta&lt;N&gt;</code> occupies 16 bytes and the two pointers in <code>Link</code> occupy another 16 bytes.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Part of native <code>Link&lt;SlabMeta&lt;N&gt;&gt;</code></th><th>Purpose</th><th style="text-align: right">Size on x86-64</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SlabMeta.free_list</code></td><td>Points to the first free slot in this slab</td><td style="text-align: right">8 B</td></tr>
+<tr><td><code>SlabMeta.nr_allocated</code></td><td>Counts slots currently off the free list</td><td style="text-align: right">2 B</td></tr>
+<tr><td>Padding in <code>SlabMeta</code></td><td>Keeps the structure size a multiple of its alignment</td><td style="text-align: right">6 B</td></tr>
+<tr><td><code>Link.next</code></td><td>Points to the next slab’s list node</td><td style="text-align: right">8 B</td></tr>
+<tr><td><code>Link.prev</code></td><td>Points to the previous slab’s list node</td><td style="text-align: right">8 B</td></tr>
+<tr><td><strong>Total per slab</strong></td><td></td><td style="text-align: right"><strong>32 B</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>Each slab needs one 32-byte record regardless of its slot size. Only <a href="#data-frame-metadata">16 bytes in <code>struct page</code></a> are available for type-specific metadata.</p>
+<p><strong>Where do we store slab metadata?</strong> We propose to reuse Asterinas’s <code>Slab&lt;32&gt;</code> to store 32-byte metadata records.</p>
+<p>Creating the first <code>Slab&lt;32&gt;</code> for metadata also requires a 32-byte record. To break this circular dependency, each dedicated slab stores its own metadata in slot 0 of its 4 KiB page. The remaining 127 slots hold metadata for other frames.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Slots</th><th style="text-align: right">Total size</th><th>Contents</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td style="text-align: right">32 B</td><td>The slab’s own <code>Link&lt;SlabMeta&lt;32&gt;&gt;</code></td></tr>
+<tr><td>1–127</td><td style="text-align: right">4,064 B</td><td>One 32-byte record per other frame</td></tr>
+</tbody>
+</table>
+</div>
+<p>If a future metadata type needs more than 32 bytes, we can extend <code>FrameMetaAllocator</code> with slabs whose slots meet that type’s size and alignment requirements.</p>
+<figure class="diagram" id="slab-metadata-layout">
+<p><a href="../../images/slab-metadata-layout.png"><img src="../../images/slab-metadata-layout.png" alt="Each frame points to a MetaSlotDesc, which points to its LinuxPage. A stores CachePageMeta inline. B and C point to slots 0 and 1 on B."></a></p>
+<figcaption>Follow the blue arrows to find each frame's metadata. A's metadata fits in its Linux descriptor. B stores its own metadata in slot 0 and C's in slot 1. All eight slots on C remain available for heap objects.</figcaption>
+</figure>
+<p><strong>Claiming a page before choosing storage.</strong> Native <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/allocator.rs#L53-L68"><code>alloc_frame_with()</code></a> obtains a physical address and calls <code>Frame::from_unused()</code> to initialize the frame. In vOSTD, we split these steps so that B and C can claim pages the same way but store their metadata in different places.</p>
+<p>The private helper <code>claim_unused_frame() -&gt; Result&lt;UninitFrame&gt;</code> obtains an address from <code>FrameAllocator</code>, <a href="#on-demand-allocation">requests a host page if needed</a> and atomically changes the vOSTD reference count from unused to zero. The returned <code>UninitFrame</code> owns the page during initialization. If initialization fails, vOSTD releases any reserved slot and drops the <code>UninitFrame</code> to mark the page unused and return it to <code>FrameAllocator</code>.</p>
+<p>If a segment runs out of metadata slots during allocation, vOSTD also drops the frames already initialized for that request before returning <code>Error::NoMemory</code>.</p>
+<p><strong>Ordinary frames (A and C).</strong> Callers keep using <code>alloc_frame_with()</code>. A’s <code>CachePageMeta</code> fits in the descriptor. C’s <code>Link&lt;SlabMeta&lt;512&gt;&gt;</code> needs a 32-byte slot from vOSTD’s private <code>FrameMetaAllocator</code>.</p>
+<p><em>Proposed vOSTD allocation path for metadata up to 32 bytes, in pseudocode.</em></p>
+<pre><code class="language-rust">fn alloc_frame_with&lt;M: AnyFrameMeta&gt;(&amp;self, meta: M) -&gt; Result&lt;Frame&lt;M&gt;&gt; {
+    const { assert!(size_of::&lt;M&gt;() &lt;= 32) };
+    let frame = claim_unused_frame()?;
+    if self.zeroed {
+        frame.zero();
+    }
+    let inline_limit = if meta.is_untyped() { 8 } else { 16 };
+    if size_of::&lt;M&gt;() &lt;= inline_limit {
+        frame.init_inline(meta)
+    } else {
+        frame.init_external(meta, FRAME_META_ALLOCATOR.alloc()?)
+    }
+}</code></pre>
+<p><strong>Creating the first metadata slab (B).</strong> When C needs a slot and none is available, <code>FrameMetaAllocator</code> calls <code>Slab::&lt;32&gt;::new_for_metadata()</code>. This private constructor puts B’s own metadata at the start of B, so it never asks the allocator for another slot.</p>
+<p><em>Proposed vOSTD constructor in pseudocode.</em></p>
+<pre><code class="language-rust">fn new_for_metadata() -&gt; Result&lt;Slab&lt;32&gt;&gt; {
+    let frame = claim_unused_frame()?;
+    let meta = Link::new(SlabMeta {
+        free_list: SlabSlotList::new(),
+        nr_allocated: 0,
+        capacity: 127,
+    });
+    let mut slab = frame.init_at_page_start(meta)?;
+    slab.init_free_slots(1..128);
+    Ok(slab)
+}</code></pre>
+<p>All three methods consume <code>UninitFrame</code>. Before publishing the frame, <code>write_meta()</code> stores the metadata and the <a href="#data-frame-metadata">tagged vtable pointer</a>. For A, it sets bit 1 and writes the back pointer in Word 4. For B and C, it clears bit 1 and writes the slot address in Word 4.</p>
+<p>B starts as a <code>UniqueFrame</code>. For C, <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/heap/slab.rs#L96-L103"><code>Slab::new()</code></a> converts the returned <code>Frame</code> into a <code>UniqueFrame</code> as usual.</p>
+<details>
+<summary>Why the two kinds of Slab&lt;32&gt; have different capacities</summary>
+<p>An ordinary <code>Slab&lt;32&gt;</code> has 128 usable slots. B has 127 because slot 0 never enters its free list or its allocation count. Native <code>SlabMeta::capacity()</code> computes <code>PAGE_SIZE / SLOT_SIZE</code>, which would report 128 for both. We propose to store the usable capacity in a <code>u16</code> using two of the six padding bytes in <code>SlabMeta</code>. This keeps the record at 32 bytes.</p>
+</details>
+<p><strong>Managing dedicated slabs.</strong> vOSTD reuses OSTD’s <code>Slab</code> and <code>LinkedList</code> internally. The heap keeps its existing <code>SlabCache</code> and its three lists.</p>
+<p><em>Proposed private vOSTD type.</em></p>
+<pre><code class="language-rust">struct FrameMetaAllocator {
+    partial: LinkedList&lt;SlabMeta&lt;32&gt;&gt;,
+    full: LinkedList&lt;SlabMeta&lt;32&gt;&gt;,
+}</code></pre>
+<ul>
+<li><strong>Allocate.</strong> Take a slot from a slab on <code>partial</code> or create a slab if the list is empty. When all 127 usable slots are occupied, move the slab to <code>full</code> so the allocator retains ownership of the page.</li>
+<li><strong>Release.</strong> C keeps its record even on the heap’s <code>empty</code> list. When the heap releases C, vOSTD destroys the record and rounds its address down to find B. Returning a slot to a full slab moves it to <code>partial</code>. The last return unlinks B and releases its page to <code>FrameAllocator</code>. Only slots 1–127 can be returned individually.</li>
+</ul>
+<p>vOSTD borrows individual slots on B. A mutable reference to the whole page would overlap other frames’ live metadata.</p>
+<h4 id="finding-a-frame-from-a-list"><a class="header" href="#finding-a-frame-from-a-list">Finding a frame from a list</a></h4>
+<p>Suppose the heap calls <code>partial.pop_front()</code> and <a href="#external-frame-metadata">page C</a> is first in the list. The caller expects a <code>UniqueFrame</code> for C. How does the list know which frame to return?</p>
+<p><strong>Native OSTD.</strong> Each <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/linked_list.rs#L417-L421">link points directly to its neighbors’ <code>Link&lt;M&gt;</code> nodes</a>. Each node starts at its frame’s <code>MetaSlot</code> address. <a href="https://github.com/asterinas/asterinas/blob/7f10233479e2731f9af493c7b20ba8eff142b880/ostd/src/mm/frame/linked_list.rs#L283-L291"><code>take_current()</code></a> uses the node’s position in the slot array to recover the frame’s physical address.</p>
+<p><strong>Why that assumption breaks in vOSTD.</strong> C’s node lives in slot 1 on B. Its address tells us where B stores the record, but gives us no index for C in <code>MetaSlotDesc[]</code>. Even an inline <a href="#buddy-free-lists">buddy list node</a> can move when <a href="#checkpoint-and-restore">restore</a> replaces its host page and Linux descriptor.</p>
+<p><strong>Proposed change.</strong> We let <code>next</code> and <code>prev</code> point to each neighbor’s <a href="#proposed-change">stable <code>MetaSlotDesc</code></a>, just as a frame handle does. The list’s <code>front</code> and <code>back</code> and the cursor’s <code>current</code> use the same pointer type.</p>
+<pre><code class="language-rust">pub struct Link&lt;M&gt; {
+    next: Option&lt;NonNull&lt;MetaSlotDesc&gt;&gt;,
+    prev: Option&lt;NonNull&lt;MetaSlotDesc&gt;&gt;,
+    meta: M,
+}</code></pre>
+<p>The cursor now points to <code>slot[C]</code>. To unlink C, it <a href="#locating-page-metadata">follows <code>slot[C].page</code></a> and reads Word 4 to reach C’s node on B. It updates the neighbors, clears C’s <code>in_list</code> and returns C to the caller. The record stays on B.</p>
+<p><strong>What changes for the list?</strong> Each link still takes 8 bytes on x86-64, but a cursor must now look up the Linux descriptor to access a node. External nodes require one more pointer read. A <code>MetaSlotDesc</code> pointer also loses the type information in <code>NonNull&lt;Link&lt;M&gt;&gt;</code>.</p>
+<p>To preserve the public API, <code>push_front()</code> must still transfer a <code>UniqueFrame&lt;Link&lt;M&gt;&gt;</code> to the list. The list must keep that frame alive and access its node only as <code>Link&lt;M&gt;</code> until <code>pop_front()</code> or another removal returns the frame. Dropping the list releases all remaining frames.</p>
+<h3 id="recycling-a-data-frame"><a class="header" href="#recycling-a-data-frame">Recycling a data frame</a></h3>
+<p>When the last reference goes away, <code>drop_meta_in_place()</code> <a href="#data-frame-metadata">decodes Word 0</a> to locate the value and recover its vtable. It calls <code>on_drop()</code> and then <code>drop_in_place()</code>. <strong>Only metadata stored on another page requires a separate slot return.</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th><a href="#external-frame-metadata">Frame</a></th><th>Where its metadata lives</th><th>What happens after destruction</th></tr>
+</thead>
+<tbody>
+<tr><td>A</td><td>Inline in Word 3 (up to 8 bytes)</td><td>No slot to return.</td></tr>
+<tr><td>B</td><td>Slot 0 at the start of B itself</td><td>Slot 0 stays with B.</td></tr>
+<tr><td>C</td><td>Slot 1 on B</td><td>Return slot 1 to <code>FrameMetaAllocator</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Once cleanup is complete and <a href="#page-references-pins-and-driver-mappings">previous users can no longer access the frame</a>, vOSTD marks it unused and returns it to <code>FrameAllocator</code>. Linux keeps its reference until <a href="#returning-pages-to-linux">the sandbox releases the grant</a>.</p>
+<h3 id="page-table-metadata"><a class="header" href="#page-table-metadata">Page-table metadata</a></h3>
+<p>Linux allocates and <a href="2026-11-28-linux-mm-invariants.html#node-locking-and-table-reuse">reclaims page-table pages</a>. These pages never enter vOSTD’s frame lists or use its generic <code>Frame</code> destructor. vOSTD can therefore omit <code>ref_count</code>, <code>in_list</code> and <code>vtable_ptr</code>, keeping only the state a cursor needs to walk and lock each table.</p>
+<p><em>Proposed vOSTD layout, adapted from <code>../ostd/src/mm/page_table/node/mod.rs</code>.</em></p>
+<pre><code class="language-rust">#[repr(C, align(8))]
+pub(crate) struct PageTablePageMeta&lt;C: PageTableConfig&gt; {
+    nr_children: SyncUnsafeCell&lt;u16&gt;, // Live entries in this table.
+    stray: SyncUnsafeCell&lt;bool&gt;,      // Detached from its parent.
+    level: PagingLevel,               // L1 holds leaf PTEs.
+    lock: AtomicU8,                   // Node lock.
+    reserved: [u8; 3],
+    _phantom: PhantomData&lt;C&gt;,
+}</code></pre>
+<p>The four fields use 5 bytes. With 3 reserved bytes, the node fits in <a href="#how-struct-ptdesc-overlays-struct-page">one word of <code>struct ptdesc</code></a> on the audited Linux v6.12 x86-64 hosts.</p>
+<ul>
+<li><strong>PGD root, including a folded P4D.</strong> Use Word 4 (<code>+40</code>). With <a href="2026-11-28-linux-mm-invariants.html#creating-and-activating-an-address-space">PTI</a>, both roots share this word in the first root’s descriptor.</li>
+<li><strong>Separately allocated child table.</strong> Use Word 3 (<code>+32</code>) for P4D, PUD, PMD and PTE pages.</li>
+</ul>
+<h3 id="returning-pages-to-linux"><a class="header" href="#returning-pages-to-linux">Returning pages to Linux</a></h3>
+<p><a href="#recycling-a-data-frame">Recycling a frame</a> returns it to the sandbox’s <code>FrameAllocator</code>. Linux keeps the host page until the sandbox releases its grant. Even after a <a href="2026-11-28-linux-mm-invariants.html#sandbox-shutdown">forced shutdown</a>, the endovisor can find every allocated data page through <code>MetaSlotDesc[]</code> without relying on vOSTD’s allocator state.</p>
+<p>Once the vCPUs stop, Linux tears down tenant mappings and waits for outstanding users and callbacks. The endovisor unmaps the data pages, completes TLB invalidation and releases the pages listed in non-null slots. It releases the array pages last, in reverse order, so each entry remains readable until needed.</p>
+<p>Before returning each page, Linux clears the <a href="#data-frame-metadata">four borrowed words on data pages</a> or the <a href="#page-table-metadata">one borrowed word on page-table pages</a>.</p>
+<h2 id="open-questions"><a class="header" href="#open-questions">Open questions</a></h2>
+<h3 id="checkpoint-and-restore"><a class="header" href="#checkpoint-and-restore">Checkpoint and restore</a></h3>
+<p>Copying sandbox memory leaves out the <a href="#data-frame-metadata">frame metadata stored in Linux’s <code>struct page</code></a>. Even if sandbox addresses stay fixed, <code>MetaSlotDesc[]</code> and user PTEs can still refer to the old host pages.</p>
+<p>When can we safely release the original pages? How can we restore the metadata and rebuild the mappings on new pages without leaving stale references?</p>
+<h2 id="decision-and-follow-up"><a class="header" href="#decision-and-follow-up">Decision and follow-up</a></h2>
+<p>Pending review.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../design/proposals/2026-11-28-linux-mm-invariants.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../design/proposals/2026-11-09-fpu-state-management.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../design/proposals/2026-11-28-linux-mm-invariants.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../assets/mermaid-eefea253.min.js"></script>
+        <script src="../../assets/mermaid-init-9b03b796.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
